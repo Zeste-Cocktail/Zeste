@@ -1,7 +1,7 @@
 /* Zeste : logique de l'application. Les données de départ sont dans data.js. */
 'use strict';
 
-const APP_VERSION = '0.73.1';
+const APP_VERSION = '0.73.2';
 const KEY = 'zeste-v1';
 const UNITS = [['ml', 'mL'], ['cl', 'cL'], ['oz', 'oz (→ mL)'], ['cup', 'cup (→ mL)'], 'g', ['', 'sans unité'], 'trait', 'goutte', 'c. de bar', 'c. à café', 'c. à soupe', 'pièce', 'feuille', 'brin', 'quartier', 'tranche', ['zeste', 'Zeste'], 'pincée', 'à compléter'];
 const UNIT_LBL = { ml: 'mL', cl: 'cL', oz: 'oz', zeste: 'Zeste' }; // unités affichées (SI : litre en L majuscule ; Zeste avec la majuscule de l'appli)
@@ -41,9 +41,11 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-const okColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#C9A227';
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? esc(c) : '#C9A227';
+// Image enregistrée dans les données : l'en-tête et tout le contenu sont vérifiés, sinon l'adresse pourrait sortir de src="…" et ajouter du HTML.
+const okData = p => { const m = /^data:image\/[a-z0-9.+-]{1,20};base64,/.exec(p); return !!m && !/[^A-Za-z0-9+/=]/.test(p.slice(m[0].length)); };
 // Photo valable : prise sur l'appareil (data:), du dossier photos/ du site, ou envoyée dans le stockage Supabase (mode admin, ou photo d'une création envoyée avec le compte).
-const okPhoto = p => typeof p === 'string' && (p.startsWith('data:image/') || /^photos\/[a-z0-9-]+\.(jpe?g|png|webp)$/.test(p) || /^https:\/\/wrmmhvtteqqrawtqviaq\.supabase\.co\/storage\/v1\/object\/public\/(photos(?:\/communaute)?|user-photos\/[0-9a-f-]{36})\/[A-Za-z0-9._-]+\.(jpe?g|png|webp)$/.test(p)) ? p : '';
+const okPhoto = p => typeof p === 'string' && (okData(p) || /^photos\/[a-z0-9-]+\.(jpe?g|png|webp)$/.test(p) || /^https:\/\/wrmmhvtteqqrawtqviaq\.supabase\.co\/storage\/v1\/object\/public\/(photos(?:\/communaute)?|user-photos\/[0-9a-f-]{36})\/[A-Za-z0-9._-]+\.(jpe?g|png|webp)$/.test(p)) ? p : '';
 const fr = n => { const r = Math.round(n * 100) / 100; return String(r).replace('.', ','); };
 const plural = (n, w) => n > 1 ? w + 's' : w;
 const opts = (arr, sel) => arr.map(v => Array.isArray(v) ? `<option value="${esc(v[0])}"${v[0] === sel ? ' selected' : ''}>${esc(v[1])}</option>` : `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(v)}</option>`).join('');
@@ -92,6 +94,16 @@ function renameRecipe(d, from, to) {
   ['ratings', 'notes', 'views'].forEach(k => { if (d[k] && Object.prototype.hasOwnProperty.call(d[k], from)) { d[k][to] = d[k][from]; delete d[k][from]; } });
   if (d.shop && Array.isArray(d.shop.recs)) d.shop.recs.forEach(x => { if (x.id === from) x.id = to; });
   d.recipes.forEach(x => { if (x.parent === from) x.parent = to; });
+}
+/* Nombres affichés tels quels (étoiles, goût, colonnes, courses) : une sauvegarde importée peut contenir n'importe quoi à leur place. */
+function numbersClean(d) {
+  Object.keys(d.ratings).forEach(id => { const n = +d.ratings[id]; if (n > 0 && n <= 5) d.ratings[id] = n; else delete d.ratings[id]; });
+  d.recipes.forEach(r => {
+    if (!isPlainObj(r.flavor)) r.flavor = {};
+    Object.keys(r.flavor).forEach(k => { const v = r.flavor[k]; if (v != null && typeof v !== 'number') r.flavor[k] = Number.isFinite(+v) && v !== '' ? Math.max(0, Math.min(5, +v)) : null; });
+  });
+  d.collections.forEach(c => (c && Array.isArray(c.blocks) ? c.blocks : []).forEach(b => { if (b && b.cols != null && ![2, 3, 4].includes(b.cols)) b.cols = 3; }));
+  d.shop.recs.forEach(x => { if (x && x.amt != null && typeof x.amt !== 'number') x.amt = +x.amt > 0 ? +x.amt : 1; });
 }
 function upgrade(d) {
   if (!d.notes || typeof d.notes !== 'object') d.notes = {};
@@ -227,6 +239,7 @@ function upgrade(d) {
   // À chaque chargement : tags dans l'ordre fixe. La force n'est plus recalculée : elle reste celle de la recette (estimée à la création, modifiable).
   d.recipes.forEach(r => { r.tags = normTags(r.tags); });
   if (myVersionsOK()) toMyVersions(d);
+  numbersClean(d);
   return d;
 }
 /* ---------- « Ma version » d'une recette du catalogue ----------
@@ -594,7 +607,7 @@ const STAPLES = ['eau']; // toujours disponible
 const ownedSet = () => new Set([...S.owned, ...STAPLES]);
 const ingName = id => S.ings[id] ? S.ings[id].name : id;
 const findIng = name => { const k = norm(name); if (!k) return null; return Object.keys(S.ings).find(id => norm(S.ings[id].name) === k) || null; };
-const fmtRating = v => String(v).replace('.', ',');
+const fmtRating = v => String(+v || 0).replace('.', ',');
 
 /* ---------- illustrations : verres, garnitures, rim ---------- */
 const GLASS = {
@@ -692,7 +705,7 @@ const PHOTO_R = new Map();
 const visual = r => { const src = okPhoto(r.photo) || reviewSrc(r); if (!src) return glassSVG(r.glass, okColor(r.color), r.garn, r.rim);
   const k = PHOTO_R.get(src);
   const st = [k ? `--r:${k}` : '', +r.photoPx ? `--px:${+r.photoPx}` : '', +r.photoPy ? `--py:${+r.photoPy}` : ''].filter(Boolean).join(';');
-  return `<img src="${src}" data-rid="${esc(r.id)}" alt="" loading="lazy" decoding="async"${st ? ` style="${st}"` : ''}>`; };
+  return `<img src="${esc(src)}" data-rid="${esc(r.id)}" alt="" loading="lazy" decoding="async"${st ? ` style="${st}"` : ''}>`; };
 /* Proportions réelles de chaque photo affichée (voir « Photos » dans app.css) : sert au cadrage paysage / portrait des photos en croix. */
 document.addEventListener('load', e => {
   const i = e.target; if (!i || i.tagName !== 'IMG' || !i.naturalHeight) return;
@@ -856,7 +869,7 @@ function fmtQty(row, k) {
   const u = UNIT_LBL[row.unit] || row.unit;
   return fr(q) + ' ' + (PLURAL_UNITS.includes(row.unit) ? plural(q, u) : u);
 }
-const starsHTML = n => `<span class="stars" aria-label="${fmtRating(n)} sur 5"><span class="s-bg">★★★★★</span><span class="s-fg" style="width:${n / 5 * 100}%">★★★★★</span></span>`;
+const starsHTML = n => `<span class="stars" aria-label="${fmtRating(n)} sur 5"><span class="s-bg">★★★★★</span><span class="s-fg" style="width:${(+n || 0) / 5 * 100}%">★★★★★</span></span>`;
 const tfActive = ([a, b]) => a > 0 || b < 5;
 const tfText = ([a, b]) => a === 0 && b === 5 ? 'Tous' : a === b ? `= ${a}` : a === 0 ? `≤ ${b}` : b === 5 ? `≥ ${a}` : `${a} à ${b}`;
 const filterCount = () => ['method', 'glass', 'tag', 'origin', 'level', 'base', 'alc'].filter(k => UI.f[k]).length + (UI.f.ings.length ? 1 : 0) + TASTE.filter(([k]) => tfActive(UI.f.tf[k])).length;
@@ -1474,7 +1487,7 @@ function openCollection(cid, keep) {
     if (b.type === 'text') return `<section class="blk-text">${b.title ? `<h2>${esc(b.title)}</h2>` : ''}${paras(b.text)}</section>`;
     if (b.type === 'tip') return `<aside class="blk-tip"><h3 class="lbl">Astuce</h3>${paras(b.text)}</aside>`;
     const rs = (b.ids || []).map(id => S.recipes.find(r => r.id === id)).filter(Boolean);
-    return `<section class="sec">${b.title ? `<h2>${esc(b.title)}</h2>` : ''}<div class="rgrid c${b.cols || 3}">${rs.map(r => rcardHTML(r, own)).join('')}</div></section>`;
+    return `<section class="sec">${b.title ? `<h2>${esc(b.title)}</h2>` : ''}<div class="rgrid c${+b.cols || 3}">${rs.map(r => rcardHTML(r, own)).join('')}</div></section>`;
   }).join('');
   const del = UI.confirm === 'cdel:' + cid;
   sh.innerHTML = `
@@ -1812,6 +1825,7 @@ function restoreAfterReload(st) {
 }
 
 function rateHTML(id, rt) {
+  rt = +rt || 0;
   const st = '<span>★</span>'.repeat(5);
   return `<div class="rate"><div class="rate-stars" role="slider" tabindex="0" aria-label="Note" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${rt}" aria-valuetext="${rt ? fmtRating(rt) + ' sur 5' : 'Pas de note'}" data-id="${esc(id)}" data-v="${rt}"><span class="r-bg">${st}</span><span class="r-fg" style="width:${rt / 5 * 100}%">${st}</span></div><span class="rate-l">${rt ? fmtRating(rt) + '/5' : 'Pas encore noté'}</span>${rt ? `<button class="btn link small" data-act="rate-clear" data-id="${esc(id)}">Effacer</button>` : ''}</div>`;
 }
@@ -1856,7 +1870,7 @@ const servAmt = r => { const a = UI.serv[r.id]; if (a > 0) return a;
   return servCfg(r).base; };
 const servK = r => servAmt(r) / servCfg(r).base;
 const clampServ = (c, v) => Math.max(c.min, Math.min(c.max, v));
-const stepperHTML = (act, r, amt, label) => { const c = servCfg(r); return `<span class="stepper" role="group" aria-label="${esc(label)}"><button data-act="${act}" data-id="${esc(r.id)}" data-v="-1" aria-label="${c.vol ? 'Moins' : 'Un verre de moins'}"${amt <= c.min ? ' disabled' : ''}>−</button><span class="stepper-v">${c.vol ? `<b>${esc(c.fmt(amt))}</b>` : `<b>${amt}</b> ${plural(amt, 'verre')}`}</span><button data-act="${act}" data-id="${esc(r.id)}" data-v="1" aria-label="${c.vol ? 'Plus' : 'Un verre de plus'}"${amt >= c.max ? ' disabled' : ''}>+</button></span>`; };
+const stepperHTML = (act, r, amt, label) => { const c = servCfg(r); return `<span class="stepper" role="group" aria-label="${esc(label)}"><button data-act="${act}" data-id="${esc(r.id)}" data-v="-1" aria-label="${c.vol ? 'Moins' : 'Un verre de moins'}"${amt <= c.min ? ' disabled' : ''}>−</button><span class="stepper-v">${c.vol ? `<b>${esc(c.fmt(amt))}</b>` : `<b>${esc(amt)}</b> ${plural(amt, 'verre')}`}</span><button data-act="${act}" data-id="${esc(r.id)}" data-v="1" aria-label="${c.vol ? 'Plus' : 'Un verre de plus'}"${amt >= c.max ? ' disabled' : ''}>+</button></span>`; };
 const presetsHTML = (act, c, amt) => `<span class="seg mini" role="group" aria-label="${c.vol ? 'Choisir un volume' : 'Choisir un nombre de verres'}">${c.presets.map(n => `<button data-act="${act}" data-v="${n}" class="${n === c.base ? 'base ' : ''}${amt === n ? 'on' : ''}" aria-pressed="${amt === n}"${n === c.base ? ' title="Quantité de la recette"' : ''}>${c.vol ? esc(fmtVol(n)) : n}</button>`).join('')}</span>`;
 function servRow(r, a1 = 'serv', a2 = 'serv-set') {
   const c = servCfg(r), amt = servAmt(r);
@@ -2175,7 +2189,7 @@ function openDetail(id, keep, back) {
   <div class="sheet-body"><article class="inner wide detail" style="--c:${okColor(r.color)}">
     <div class="d-left cols dz">
       <div class="d-hero dhero o1">${visual(r)}</div>${creditHTML(r)}
-      <section class="sec o6"><h2>Profil de goût</h2>${TASTE.every(([k]) => r.flavor[k] == null) ? '<p class="hint">Profil de goût non renseigné.</p>' : `<div class="taste">${TASTE.map(([k, l]) => { const v = r.flavor[k]; return `<div class="taste-row"><span>${l}</span><span class="pips${v == null ? ' unk' : ''}">${[1, 2, 3, 4, 5].map(n => `<i class="${v != null && n <= v ? 'on' : ''}"></i>`).join('')}</span><span class="tv">${v == null ? '—' : v}</span></div>`; }).join('')}</div>`}</section>
+      <section class="sec o6"><h2>Profil de goût</h2>${TASTE.every(([k]) => r.flavor[k] == null) ? '<p class="hint">Profil de goût non renseigné.</p>' : `<div class="taste">${TASTE.map(([k, l]) => { const v = r.flavor[k]; return `<div class="taste-row"><span>${l}</span><span class="pips${v == null ? ' unk' : ''}">${[1, 2, 3, 4, 5].map(n => `<i class="${v != null && n <= v ? 'on' : ''}"></i>`).join('')}</span><span class="tv">${v == null ? '—' : esc(v)}</span></div>`; }).join('')}</div>`}</section>
       ${top || ro ? '' : avis('o8')}
       ${r.tags.length ? `<section class="sec o9"><h2>Mood</h2><div class="chips">${r.tags.map(t => `<button class="chip" data-act="by-tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></section>` : ''}
     </div>
@@ -2568,7 +2582,7 @@ function openForm(id, variantOf, keep, ver) {
     <section class="sec"><h2>Profil de goût</h2><p class="hint">De 0 à 5, pour les filtres du catalogue. Un goût difficile à évaluer peut rester non renseigné (—).</p><div class="sliders">${TASTE.map(([k, l]) => { const v = r.flavor[k], u = v == null;
       /* Choix par cases (« — » = non renseigné, puis 0 à 5) : plus simple au doigt qu'un curseur, surtout sur iPhone. */
       const seg = [['', '—', 'Non renseigné'], ...[0, 1, 2, 3, 4, 5].map(n => [String(n), String(n), String(n)])].map(([val, txt, aria]) => { const on = val === '' ? u : !u && String(v) === val; return `<button type="button" class="tsg${on ? ' on' : ''}${val === '' ? ' unk-b' : ''}" data-act="taste-set" data-k="${k}" data-v="${val}" aria-pressed="${on}" aria-label="${l} : ${aria}">${txt}</button>`; }).join('');
-      return `<div class="tsl" id="sl-${k}"><span class="tsl-l" id="tl-${k}">${l}</span><input type="hidden" id="rf-${k}" value="${u ? 0 : v}"><input type="checkbox" id="uk-${k}" class="uk" data-k="${k}" hidden${u ? ' checked' : ''}><div class="tseg" role="group" aria-labelledby="tl-${k}">${seg}</div></div>`; }).join('')}</div><p class="hint">${(() => { const fo = r.ings.length ? autoForce(r) : null, a = fo != null ? estAbv(r) : null; return fo != null ? `Force estimée d'après les ingrédients : ${fo} (≈ ${a} % vol.). ` : ''; })()}Laissée sur —, la force est estimée à l'enregistrement d'après le degré des ingrédients ; elle reste modifiable ensuite.</p></section>
+      return `<div class="tsl" id="sl-${k}"><span class="tsl-l" id="tl-${k}">${l}</span><input type="hidden" id="rf-${k}" value="${u ? 0 : esc(v)}"><input type="checkbox" id="uk-${k}" class="uk" data-k="${k}" hidden${u ? ' checked' : ''}><div class="tseg" role="group" aria-labelledby="tl-${k}">${seg}</div></div>`; }).join('')}</div><p class="hint">${(() => { const fo = r.ings.length ? autoForce(r) : null, a = fo != null ? estAbv(r) : null; return fo != null ? `Force estimée d'après les ingrédients : ${fo} (≈ ${a} % vol.). ` : ''; })()}Laissée sur —, la force est estimée à l'enregistrement d'après le degré des ingrédients ; elle reste modifiable ensuite.</p></section>
     <section class="sec"><h2>Mood et tags</h2>
       <label class="field" for="rf-tags"><span>Tags, séparés par des virgules</span><input type="text" id="rf-tags" value="${esc(r.tags.join(', '))}" autocomplete="off"></label>
       <div class="chips">${tagsAll.map(t => `<button type="button" class="chip ${r.tags.includes(t) ? 'on' : ''}" data-act="tag-sugg" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
@@ -2595,7 +2609,7 @@ function updatePrev() {
   const p = $('#photo-prev'); if (!p) return;
   const c = okColor($('#rf-color').value), g = $('#rf-glass').value, garn = currentGarn(), rim = currentRim();
   p.style.setProperty('--c', c);
-  p.innerHTML = sheetState.photo ? `<img src="${sheetState.photo}" alt="Photo du cocktail"${sheetState.photoPx || sheetState.photoPy ? ` style="--px:${sheetState.photoPx || 0};--py:${sheetState.photoPy || 0}"` : ''}>` : glassSVG(g, c, garn, rim);
+  p.innerHTML = sheetState.photo ? `<img src="${esc(sheetState.photo)}" alt="Photo du cocktail"${sheetState.photoPx || sheetState.photoPy ? ` style="--px:${+sheetState.photoPx || 0};--py:${+sheetState.photoPy || 0}"` : ''}>` : glassSVG(g, c, garn, rim);
   $('#photo-del').hidden = !sheetState.photo;
   $('#photo-crop').hidden = !sheetState.photo;
   document.querySelectorAll('[data-act="pick-glass"]').forEach(t => t.querySelector('.gt-v').innerHTML = glassSVG(t.dataset.v, c));
@@ -2650,7 +2664,7 @@ function openCrop(src, st) {
     const f = $('#crop-frame'); f.classList.toggle('cross', CROP.cross); $('#crop-cross-rows').hidden = !CROP.cross;
     $('#crop-ch').value = Math.round(800 * CROP.hr); $('#crop-px').value = CROP.pxRel; $('#crop-py').value = CROP.pyRel;
     $('#crop-hint').textContent = CROP.cross ? 'Faire glisser la photo pour centrer le verre ; le haut du verre (bord, garniture) doit rester dans le paysage. Zoomer à deux doigts ou avec le curseur ; dézoomer au maximum ajuste la hauteur du portrait.' : 'Faire glisser la photo pour choisir le cadrage, zoomer à deux doigts ou avec le curseur. Elle sera enregistrée au format 4:3.';
-    $('#crop-img').src = src; $('#crop').hidden = false; lockScroll();
+    $('#crop-img').src = img.src; $('#crop').hidden = false; lockScroll();
     requestAnimationFrame(() => {
       CROP.W = f.clientWidth; CROP.H = f.clientHeight;
       const g = cropGeo(), iw = img.naturalWidth, ih = img.naturalHeight;

@@ -350,7 +350,7 @@ function partyBannerHTML() {
   if (g && g.ended) return `<div class="party-bar off" id="party-bar"><p><span>Party chez <b>${esc(g.host)}</b> terminée.</span></p><button class="btn small" data-act="party-open">Voir les cocktails servis</button></div>`;
   if (g) {
     const stale = !navigator.onLine || (g.at && Date.now() - g.at > 95e3);
-    const old = stale && g.at ? `<span class="hint warn">Hors ligne : bar de ${esc(g.host)} ${esc(pWhen(g.at / 1000).replace(/^à /, 'à '))}.</span>` : '';
+    const old = stale && g.at ? `<span class="hint warn">Hors ligne : bar de ${esc(g.host)} ${esc(pWhen(g.at / 1000))}.</span>` : '';
     const upd = g.fmt > PARTY_FMT ? `<span class="hint warn">Mettre à jour Zeste pour tout voir.</span>` : '';
     const pre = pPre(g.event) ? `<span class="hint">Soirée ${esc(pWhen(g.event))}</span>` : '';
     if (PT.my) return `<div class="party-bar" id="party-bar"><p><span>Chez <b>${esc(g.host)}</b></span>${pre}${old}${upd}</p><div class="row-btns"><button class="btn small ghost" data-act="party-lens" data-v="0">Chez moi</button><button class="btn small primary" data-act="party-open">Envies</button></div></div>`;
