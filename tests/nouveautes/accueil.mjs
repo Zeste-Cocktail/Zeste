@@ -111,7 +111,7 @@ const fakePrompt = p => p.evaluate(() => { const e = new Event('beforeinstallpro
   await p.evaluate(() => navView('home')); await wait(150);
   ok(/Zeste party \(le bouton aux deux verres\)/.test(await p.textContent('#view .tip')), 'astuce party sur l\'accueil, à la 2ᵉ ouverture');
   await p.evaluate(() => openDetail('negroni')); await p.waitForSelector('.sheet .tip');
-  ok(/« Préparer » affiche la recette en grand/.test(await p.textContent('.sheet .tip')), 'astuce Préparer à la première fiche');
+  ok(/«\sPréparer\s» affiche la recette en grand/.test(await p.textContent('.sheet .tip')), 'astuce Préparer à la première fiche');
   await shot(p, '05-astuce-preparer');
   await p.click('.sheet [data-act="intro-tip"]'); await wait(100);
   ok(!(await p.locator('.sheet .tip').count()) && await p.evaluate(() => S.intro.tips.prep === 1), '« Compris » retire l\'astuce');

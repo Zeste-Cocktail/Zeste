@@ -59,7 +59,7 @@ await m.click('#toast .toast-b');
 ok(await nC(m) === 0 && /Jamais noté au carnet/.test(await m.textContent('#carnet-row')), 'Annuler : entrée retirée, ligne à jour');
 await m.click('[data-act="serv"][data-v="1"]'); await m.click('[data-act="serv"][data-v="1"]');
 await m.click('[data-act="carnet-add"]');
-ok(await m.evaluate(() => Object.values(S.carnet)[0].n === 3) && /Ajouté au carnet : 3 verres/.test(await toastText(m)), '3 verres sur la fiche : 3 verres au carnet');
+ok(await m.evaluate(() => Object.values(S.carnet)[0].n === 3) && /Ajouté au carnet\s: 3 verres/.test(await toastText(m)), '3 verres sur la fiche : 3 verres au carnet');
 // Dates plus anciennes pour la ligne de la fiche.
 await m.evaluate(() => { S.carnet.zz01 = { r: 'negroni', t: new Date(2026, 11, 3, 20).getTime(), n: 1, nm: 'Negroni' }; S.carnet.zz02 = { r: 'negroni', t: new Date(2025, 5, 1, 20).getTime(), n: 1, nm: 'Negroni' }; openDetail('negroni', true); });
 ok(/Préparé 3 fois, la dernière aujourd'hui\./.test(await m.textContent('#carnet-row')), 'fiche : « Préparé 3 fois, la dernière aujourd\'hui. »');
@@ -108,13 +108,13 @@ ok(heads.join() === 'Décembre 2026,Novembre 2026,Juin 2025', 'carnet : regroup�
 const firstNov = await m.$$eval('.carnet .lrows', l => l[1].querySelectorAll('.crow')[0].textContent);
 ok(/Mon vieux cocktail/.test(firstNov) && /recette supprimée/.test(firstNov), 'recette supprimée : nom gardé, mention « recette supprimée »');
 ok(await m.evaluate(() => [...document.querySelectorAll('.carnet .crow')].some(r => /Mojito/.test(r.textContent) && /Samedi 14 novembre · 2 verres/.test(r.textContent))), 'ligne : jour, date et verres (« Samedi 14 novembre · 2 verres »)');
-ok(/Chaque mois de janvier, « Mon année Zeste »/.test(await m.textContent('.carnet')), 'décembre : « Mon année Zeste » annoncée pour janvier, pas de fiche');
+ok(/Chaque mois de janvier, «\sMon année Zeste\s»/.test(await m.textContent('.carnet')), 'décembre : « Mon année Zeste » annoncée pour janvier, pas de fiche');
 ok(!(await m.$('.note-banner.year')), 'décembre : pas de bandeau de l\'année');
 await shot(m, '41-carnet');
 const n0 = await nC(m);
 await m.click('.carnet .crow:has-text("Mojito") [data-act="carnet-del"]');
 ok(await nC(m) === n0 - 1 && !(await m.evaluate(() => /Mojito/.test(document.querySelector('.carnet').textContent))), 'Retirer : l\'entrée disparaît d\'un geste');
-ok(/Mojito : retiré du carnet/.test(await toastText(m)), 'message « Mojito : retiré du carnet » avec Annuler');
+ok(/Mojito\s: retiré du carnet/.test(await toastText(m)), 'message « Mojito : retiré du carnet » avec Annuler');
 await m.click('#toast .toast-b');
 ok(await nC(m) === n0 && /Mojito/.test(await m.textContent('.carnet')), 'Annuler : l\'entrée revient');
 await m.click('.carnet .crow:has-text("Margarita") .lrow');

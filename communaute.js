@@ -264,7 +264,7 @@ function cmPubForm(r) {
   const name = CM.name
     ? `<p>Signée « Création de <b>${esc(CM.name)}</b> ». <button type="button" class="linkish" data-act="cm-go-data">Changer le nom affiché</button></p>`
     : `<label class="field" for="cm-name-pub"><span>Nom affiché (2 à 30 caractères)</span><input type="text" id="cm-name-pub" maxlength="30" autocomplete="nickname" placeholder="Prénom, pseudo ou nom du bar"></label><p class="hint">Montré sur la recette : « Création de … ». Jamais l'adresse e-mail.</p>`;
-  return `<p>Ce qui part : la recette telle qu'affichée ici (ingrédients, étapes, notes, profil de goût, mood)${r.photo ? ', sa photo' : ''} et le nom affiché. Ni les étoiles, ni l'avis, ni l'adresse e-mail.</p>
+  return `<p>Ce qui part : la recette telle qu'affichée ici (ingrédients, étapes, notes, profil de goût, styles)${r.photo ? ', sa photo' : ''} et le nom affiché. Ni les étoiles, ni l'avis, ni l'adresse e-mail.</p>
     ${name}
     <label class="chk-line cm-ok" for="cm-ok"><input type="checkbox" id="cm-ok"> <span>Cette recette${r.photo ? ' et sa photo sont' : ' est'} de moi, ou j'ai le droit de ${r.photo ? 'les' : 'la'} partager.${r.photo ? " La photo n'est pas générée par, ou en partie par, une IA autre que pour un travail de retouche." : ''} J'accorde à Zeste une licence gratuite, non exclusive et sans limite de durée pour ${r.photo ? 'les' : 'la'} publier dans l'appli.</span></label>
     <p class="hint">La modération de Zeste relit chaque recette avant qu'elle soit visible de tous. Une fois publiée, elle reste en ligne, même après la suppression du compte (sans le nom) ; son retrait se demande avec un motif. <button type="button" class="linkish" data-act="view" data-v="terms">Conditions d'utilisation</button></p>
@@ -414,7 +414,7 @@ function cmPreviewHTML(r) {
     <div><h3>${esc(r.name)}</h3>${r.subtitle ? `<p class="subtitle">${esc(r.subtitle)}</p>` : ''}<p class="hint">${meta}</p>
     <ul class="plain">${r.ings.map(i => `<li>${esc(fmtQty(i, 1))} ${esc(rowName(i))}${i.opt ? ' (facultatif)' : ''}</li>`).join('')}</ul>
     ${r.steps.length ? `<ol>${r.steps.map(s => `<li>${esc(zZ(s))}</li>`).join('')}</ol>` : '<p class="hint">Sans étapes.</p>'}
-    ${r.note ? `<p class="hint">Notes : ${esc(zZ(r.note))}</p>` : ''}${r.tags.length ? `<p class="hint">Mood : ${r.tags.map(esc).join(', ')}</p>` : ''}</div></div>`;
+    ${r.note ? `<p class="hint">Notes : ${esc(zZ(r.note))}</p>` : ''}${r.tags.length ? `<p class="hint">Styles : ${r.tags.map(esc).join(', ')}</p>` : ''}</div></div>`;
 }
 function cmQueueCard(q) {
   const rm = q.kind === 'remove', live = CM.mrecs[q.recipe_id];

@@ -618,13 +618,13 @@ function partyScreenHTML() {
 const pTitle = o => (o && o.title) || 'Chez ' + ((o && o.name) || '');
 /* Titre d'écran : un nom de party long passe en plus petit, pour ne pas occuper tout l'écran. */
 const pH1 = t => `<h1 class="view${t.length > 20 ? ' long' : ''}">${esc(t)}</h1>`;
-const pIntro = '<p class="lead">Une soirée entre amis : les invités voient le bar de l\'hôte et ce qu\'il permet de faire, puis envoient leurs envies. L\'hôte les sert, et coche « Servi ».</p>';
+const pIntro = '<p class="lead">Pendant une soirée, les invités regardent le bar de l\'hôte sur leur téléphone et choisissent un cocktail. L\'hôte reçoit leurs envies et coche « Servi » au fur et à mesure.</p>';
 function noneHTML() {
   const err = PT.joinErr ? `<p class="err">${esc(PT.joinErr)}</p>` : '';
   const host = !ACC.s ? `<p>Un compte est nécessaire pour lancer une party (les invités n'en ont pas besoin).</p><div class="row-btns"><button class="btn small" data-act="party-login">Se connecter</button></div>`
     : !PT.prof ? `<p class="hint">${esc(PT.loadErr || 'Chargement…')}</p>`
     : `<p class="hint">Code et QR code à montrer aux invités. Rien n'est partagé sans réglage : le choix se fait juste avant.</p><div class="row-btns"><button class="btn primary" data-act="party-launch-open">Lancer une party</button></div>`;
-  return `<p class="eyebrow">Zeste party</p><h1 class="view">Party</h1>${pIntro}
+  return `<h1 class="view">Zeste party</h1>${pIntro}
     <div class="party-grid"><section class="panel"><h2>Rejoindre une party</h2>
       <label class="field" for="pj-code"><span>Code de la party</span><input type="text" id="pj-code" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="K7P-M3Q"></label>${err}
       <div class="row-btns"><button class="btn small primary" data-act="party-code">Rejoindre</button></div>
@@ -657,7 +657,7 @@ function formHTML(edit) {
   const lists = d.lists.filter(l => l.items.length), menuOpts = [['', 'Aucune'], ...lists.map(l => [l.id, l.name])];
   const owned = (d.owned || []).map(id => [id, ingName(id)]).sort((a, b) => a[1].localeCompare(b[1], 'fr')), hide = new Set(pArr(pv.hide));
   const nOwn = d.recipes.filter(r => r.src !== 'builtin').length, nPub = Object.values(d.notes || {}).filter(n => n && n.pub && String(n.text || '').trim()).length;
-  return `<p class="eyebrow">Zeste party</p><h1 class="view">${edit ? 'Ce qui est partagé' : 'Lancer une party'}</h1>
+  return `<h1 class="view">${edit ? 'Ce qui est partagé' : 'Lancer une party'}</h1>
     <section class="panel"><label class="field" for="pf-name"><span>Prénom ou surnom</span><input type="text" id="pf-name" maxlength="20" autocomplete="given-name" value="${esc(edit ? PT.host.name : PT.prof.name)}"></label>
       <p class="hint">Montré aux invités sur leurs envies et sur les créations partagées.</p>
       <label class="field" for="pf-title"><span>Nom de la party <small>facultatif</small></span><input type="text" id="pf-title" maxlength="40" autocomplete="off" value="${esc(edit ? PT.host.title || '' : '')}" placeholder="Soirée d'Halloween, Anniversaire de Léa…"></label>
@@ -685,7 +685,7 @@ function formHTML(edit) {
 }
 function hostHTML() {
   const h = PT.host;
-  if (!h.code && !h.list.length && h.v == null) return `<p class="eyebrow">Zeste party</p><h1 class="view">Party</h1><p class="hint">${esc(PT.loadErr || 'Chargement…')}</p>`;
+  if (!h.code && !h.list.length && h.v == null) return `<h1 class="view">Zeste party</h1><p class="hint">${esc(PT.loadErr || 'Chargement…')}</p>`;
   const pend = h.list.filter(w => !w.s), served = h.list.filter(w => w.s).sort((a, b) => b.s - a.s);
   const gName = id => { const g = h.guests.find(x => x.id === id); return g ? g.n : 'Invité retiré'; };
   const has = id => realS().recipes.some(r => r.id === id);
@@ -734,7 +734,7 @@ function servedListHTML(served, names) {
 }
 function hostEndedHTML() {
   const R = PT.recap, h = PT.host;
-  if (!R) return `<p class="eyebrow">Zeste party</p><h1 class="view">Party terminée</h1><p class="hint">${esc(PT.loadErr || 'Chargement…')}</p>`;
+  if (!R) return `<h1 class="view">Party terminée</h1><p class="hint">${esc(PT.loadErr || 'Chargement…')}</p>`;
   const agg = []; pArr(R.list).filter(w => w.s).forEach(w => { const x = agg.find(a => a.r === w.r); if (x) x.k += w.k; else agg.push({ r: w.r, n: w.n, k: w.k }); });
   const nG = pArr(R.guests).length, f = PT.fiche && PT.fiche.id === R.id ? PT.fiche : null, kept = realS().lists.find(l => l.fiche && l.fiche.id === R.id);
   const n = f ? f.anon.length : 0;
@@ -771,7 +771,7 @@ function guestHTML() {
 }
 function guestEndedHTML() {
   const g = PT.g, served = g.ended.served;
-  return `<p class="eyebrow">Zeste party</p><h1 class="view">La party est terminée.</h1><p>${g.title ? `${esc(g.title)}, chez ${esc(g.host)}` : `Party chez ${esc(g.host)}`}.</p>
+  return `<h1 class="view">La party est terminée.</h1><p>${g.title ? `${esc(g.title)}, chez ${esc(g.host)}` : `Party chez ${esc(g.host)}`}.</p>
     <section class="panel"><h2>Cocktails servis</h2>${servedListHTML(served)}${served.length ? `<div class="row-btns"><button class="btn small" data-act="party-keep-list" data-who="guest">Créer une liste avec ces cocktails</button></div><p class="hint">Seuls les cocktails du catalogue entrent dans la liste.</p>` : ''}</section>
     <div class="row-btns"><button class="btn primary" data-act="party-leave">Fermer</button></div>`;
 }

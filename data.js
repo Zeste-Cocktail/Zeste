@@ -2,7 +2,7 @@
    Les étapes sont rédigées pour Zeste. */
 'use strict';
 
-const DATA_VERSION = 33;
+const DATA_VERSION = 34;
 
 /* Familles du bar, dans l'ordre d'affichage. Les sous-familles s'affichent en volets dépliables. */
 const FAMILIES = [
@@ -105,7 +105,7 @@ const INGREDIENTS = [
   ['liqueur-bergamote', 'Liqueur de bergamote (Italicus)', 'Liqueur de bergamote', 'Liqueurs', 'Autres fruits', 20],
   ['umeshu', 'Umeshu', 'Umeshu', 'Liqueurs', 'Autres fruits', 12],
   ['chartreuse', 'Chartreuse verte', 'Chartreuse verte', 'Liqueurs', 'Herbes & fleurs', 55],
-  ['chartreuse-jaune', 'Chartreuse jaune', 'Chartreuse jaune', 'Liqueurs', 'Herbes & fleurs', 40],
+  ['chartreuse-jaune', 'Chartreuse jaune', 'Chartreuse jaune', 'Liqueurs', 'Herbes & fleurs', 43],
   ['benedictine', 'Bénédictine', 'Bénédictine', 'Liqueurs', 'Herbes & fleurs', 40],
   ['licor-43', 'Licor 43', 'Licor 43', 'Liqueurs', 'Herbes & fleurs', 31],
   ['galliano', 'Galliano', 'Galliano', 'Liqueurs', 'Herbes & fleurs', 30],
@@ -852,7 +852,7 @@ RECIPES.push(
   Object.assign(NA(R('agua-pepino', 'Agua de pepino', 'B', 'Highball', 'wheel-lime', 'brin de menthe', '', '#CFE8B0', '23000', 'Rafraîchissant,Herbacé',
     [['concombre', 1, ''], ['citron-vert', 1, '', 'o'], ['sucre-blanc', 2, 'c. à soupe'], ['eau', 250], ['menthe', 4, 'feuille', 'o']],
     ["Mixer le concombre avec l’eau (1 concombre avec sa dose d'eau à la fois).", 'Filtrer finement.', 'Ajouter le sucre et mélanger.', 'Refroidir au réfrigérateur au moins 1 heure.', 'Servir sur glace.'],
-    'Cette recette est très variable ; testez avec plus ou moins de sucre, de citron vert et de menthe.'), 'Recette traditionnelle mexicaine'), { subtitle: 'Cucumber Agua Fresca' }),
+    'Cette recette est très variable : essayer avec plus ou moins de sucre, de citron vert et de menthe.'), 'Recette traditionnelle mexicaine'), { subtitle: 'Cucumber Agua Fresca' }),
   NA(R('horchata', 'Horchata', 'D', 'Highball', '', 'Cannelle en poudre', '', '#EFE6D6', '40000', 'Crémeux,Réconfortant',
     [['lait-riz', 200], ['sirop-sucre', 20, 'ml', 's'], ['cannelle', 1, 'pincée'], ['vanille', 2, 'goutte', 'o']],
     ['Mélanger le lait de riz, le sirop, la cannelle et la vanille.', 'Servir très frais sur glace, saupoudré de cannelle.'],
@@ -1289,7 +1289,7 @@ RECIPES.push(
     R('calisson', 'Calisson', 'B', 'Highball', '', '', '', '#EACB6B', '41102', 'Fruité,Estival,Rafraîchissant,Brunch',
       [['pomme-fruit', 80, 'g'], ['pastis', 30], ['amaretto', 15, 'ml', { alts: ['pastis'], opt: true }], ['citron', 20], ['angostura', 2, 'trait'], ['eau-gazeuse', 0, 'à compléter', 'o']],
       ['Congeler les pommes en morceaux quelques heures.', 'Blender tous les ingrédients hormis l’eau gazeuse avec des glaçons.', 'Si le mixage bloque, rajouter un peu d’eau gazeuse.', 'Servir dans un verre frais avec une paille large ou une cuillère.'],
-      'Si vous n’êtes pas amateur d’amaretto ou n’en possédez pas, seulement du pastis fonctionne aussi.'),
+      'Sans amaretto, le pastis seul fonctionne aussi.'),
     { origin: 'Original', by: 'other', author: 'Zeste', subtitle: 'Pastis, pomme & amande' }
   ),
   Object.assign(
@@ -1426,7 +1426,7 @@ const RECIPE_EDITS = {
   },
   'bijou': {
     flavor: {"su": 3, "ac": 0, "am": 1, "as": 0, "fo": 5},
-    note: "Pour diminuer la puissance du cocktail et la présence de la Chartreuse, des alternatives diminuent sa quantité pour plus de gin et/ou de vermouth.\nSi vous trouvez cette boisson trop sucrée, vous pouvez exprimer un zeste de citron dessus.",
+    note: "Pour diminuer la puissance du cocktail et la présence de la Chartreuse, des alternatives diminuent sa quantité pour plus de gin et/ou de vermouth.\nSi elle est trop sucrée, exprimer un zeste de citron dessus.",
     author: "Harry Johnson, Bartender’s Manual (1900)"
   },
   'adonis': {
@@ -1452,12 +1452,12 @@ const RECIPE_EDITS = {
   },
   'bandung': {
     ings: [{"id": "sirop-rose", "qty": 75, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "lait", "qty": 225, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "eau", "qty": 0, "unit": "à compléter", "sub": false, "opt": true, "alts": []}],
-    steps: ["Ajouter le lait au sirop de rose jusqu'à obtenir la texture voulue.", "Ajouter de l’eau si nécessaire et des glaçons à votre convenance."]
+    steps: ["Ajouter le lait au sirop de rose jusqu'à obtenir la texture voulue.", "Ajouter de l’eau si nécessaire et des glaçons selon le goût."]
   },
   'big-juicy': {
     flavor: {"su": 4, "ac": 3, "am": 0, "as": 3, "fo": 0},
     ings: [{"id": "cranberry", "qty": 75, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "ananas", "qty": 45, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "citron-vert", "qty": 20, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "sirop-sucre-riche", "qty": 10, "unit": "ml", "sub": true, "opt": false, "alts": []}, {"id": "grenadine", "qty": 10, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "eau-gazeuse", "qty": 0, "unit": "à compléter", "sub": false, "opt": false, "alts": []}],
-    note: "Pensez à varier la quantité des sirops selon que votre jus de cranberry soit sucré ou non. Ne pas hésiter à retirer du jus de citron vert si la recette vous paraît trop acidulée.",
+    note: "Varier la quantité des sirops selon que le jus de cranberry est sucré ou non. Retirer du jus de citron vert si le résultat est trop acidulé.",
     author: "Jose « Juice » Miranda, WD-50 (New York), 2006"
   },
   'berry-blast': {
@@ -1476,7 +1476,7 @@ const RECIPE_EDITS = {
   'brandy-crusta': {
     flavor: {"su": 2, "ac": 1, "am": 1, "as": 1, "fo": 4},
     steps: ["Givrer le bord d’un petit verre à pied avec du sucre, puis y placer un long zeste de citron.", "Remuer tous les ingrédients avec des glaçons dans un verre à mélange.", "Filtrer dans le verre préparé."],
-    note: "Idéalement, il est préférable de préparer à l’avance le verre et de le laisser reposer quelques heures afin que le sucre cristallise avec le zeste afin de réellement former une extension étanche au verre. Le passer ensuite un peu au frais avant de servir.\nPour bien réaliser le tour en zeste de citron : trouvez un citron faisant la bonne circonférence, puis découpez une rondelle de quelques cm avant de détacher la pulpe du bord et de déposer la peau dans le verre.",
+    note: "Idéalement, il est préférable de préparer à l’avance le verre et de le laisser reposer quelques heures afin que le sucre cristallise avec le zeste afin de réellement former une extension étanche au verre. Le passer ensuite un peu au frais avant de servir.\nPour bien réaliser le tour en zeste de citron : trouver un citron de la bonne circonférence, puis découper une rondelle de quelques cm avant de détacher la pulpe du bord et de déposer la peau dans le verre.",
     source: "Joseph Santini, Jewel of the South (La Nouvelle-Orléans), années 1850",
     easy: false
   },
@@ -1515,7 +1515,7 @@ const RECIPE_EDITS = {
     by: "",
     author: "",
     garn: "wheel-lime",
-    note: "Si le résultat est trop sucré, ajouter un peu de jus de citron vert.\nVous pouvez utiliser ou non de la limonade gazeuse à votre convenance.\nPour plus de profondeur et toujours une belle couleur, vous pouvez ajouter quelques traits de liqueur de fruits rouges.",
+    note: "Si le résultat est trop sucré, ajouter un peu de jus de citron vert.\nLa limonade peut être gazeuse ou non.\nQuelques traits de liqueur de fruits rouges donnent plus de profondeur et gardent une belle couleur.",
     source: "Andy MacElhone, Harry’s New York Bar (Paris), années 1960"
   },
   'blue-hawaiian': {
@@ -1525,7 +1525,7 @@ const RECIPE_EDITS = {
     method: "Shaker",
     ings: [{"id": "rhum-blanc", "qty": 45, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "curacao-bleu", "qty": 40, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "creme-coco", "qty": 22.5, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "ananas", "qty": 90, "unit": "ml", "sub": false, "opt": false, "alts": [], "tip": "Fraichement pressé"}, {"id": "citron-vert", "qty": 7.5, "unit": "ml", "sub": false, "opt": false, "alts": [], "qty2": 15}],
     steps: ["Shaker tous les ingrédients avec de la glace.", "Verser dans un grand verre avec de la glace pilée et décorer d’ananas et d’une cerise."],
-    note: "Vous pouvez en faire une version glacée en mixant tous les ingrédients avec de la glace au lieu de shaker.\nIl existe de nombreuses variantes, utilisant par exemple de la liqueur de noix de coco (John deBary) ou un mélange Rhum/Vodka (Blue Hawaii et Erick Castro).",
+    note: "Pour une version glacée, mixer tous les ingrédients avec de la glace au lieu de shaker.\nIl existe de nombreuses variantes, utilisant par exemple de la liqueur de noix de coco (John deBary) ou un mélange Rhum/Vodka (Blue Hawaii et Erick Castro).",
     source: "Harry Yee, Hilton Hawaiian Village (Honolulu), 1957"
   },
   'breakfast-martini': {
@@ -1600,7 +1600,7 @@ const RECIPE_EDITS = {
   'cold-brew-julep': {
     flavor: {"su": 3, "ac": 0, "am": 3, "as": 2, "fo": 0},
     ings: [{"id": "menthe", "qty": 10, "unit": "feuille", "sub": false, "opt": false, "alts": []}, {"id": "sirop-sucre", "qty": 30, "unit": "ml", "sub": true, "opt": false, "alts": []}, {"id": "cold-brew", "qty": 90, "unit": "ml", "sub": false, "opt": false, "alts": []}],
-    note: "Pour un résultat plus crémeux, vous pouvez rajouter de la crème épaisse sur le dessus."
+    note: "Pour un résultat plus crémeux, ajouter de la crème épaisse sur le dessus."
   },
   'chartreuse-swizzle': {
     author: "Marcovaldo Dionysos, Harry Denton’s Starlight Room (San Francisco), 2003",
@@ -1626,7 +1626,7 @@ const RECIPE_EDITS = {
     flavor: {"su": 3, "ac": 0, "am": 2, "as": 1, "fo": 0},
     ings: [{"id": "lait", "qty": 250, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "chocolat", "qty": 100, "unit": "g", "sub": false, "opt": false, "alts": [], "tip": "70 %"}, {"id": "sucre-blanc", "qty": 1, "unit": "c. à café", "sub": false, "opt": true, "alts": []}, {"id": "sel", "qty": 0.25, "unit": "pincée", "sub": false, "opt": false, "alts": []}, {"id": "maizena", "qty": 3.75, "unit": "g", "sub": false, "opt": true, "alts": []}],
     steps: ["Chauffer le lait sans le faire bouillir.", "Ajouter le chocolat haché et le sel, fouetter jusqu’à épaississement.", "Servir bien chaud, idéalement avec des churros."],
-    note: "Ajouter du sucre au lait chaud avant le chocolat si celui-ci est trop amer.\nSi vous utilisez de la maïzena (ou une autre fécule), la délayer dans le lait froid avant de le chauffer, puis suivre les mêmes étapes : la texture sera plus épaisse."
+    note: "Ajouter du sucre au lait chaud avant le chocolat si celui-ci est trop amer.\nAvec de la maïzena (ou une autre fécule), la délayer dans le lait froid avant de le chauffer, puis suivre les mêmes étapes : la texture sera plus épaisse."
   },
   'cafe-de-olla': {
     ings: [{"id": "cafe", "qty": 200, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "sucre-roux", "qty": 2, "unit": "c. à café", "sub": true, "opt": false, "alts": []}, {"id": "cannelle", "qty": 1, "unit": "", "sub": false, "opt": false, "alts": []}],
@@ -1645,10 +1645,10 @@ const RECIPE_EDITS = {
     steps: ["Mixer les fraises avec la limonade.", "Filtrer et servir sur glace.", "Décorer d’un quartier de citron et d’une fraise."]
   },
   'concombre-menthe': {
-    note: "Cette recette s’adapte très facilement à d’autres fruits ou plantes « verts », comme le kiwi ou le basilic : n’hésitez pas à essayer avec ce que vous avez (mais ne mixez jamais les feuilles, pour éviter l’amertume).\nVous pouvez aussi mixer le concombre (avec ou sans la peau) avec le jus de citron vert et le sirop, ou encore en faire un milkshake en remplaçant l’eau gazeuse par du lait."
+    note: "Cette recette s’adapte très facilement à d’autres fruits ou plantes « verts », comme le kiwi ou le basilic : essayer avec ce qu’il y a dans la cuisine (sans jamais mixer les feuilles, pour éviter l’amertume).\nIl est aussi possible de mixer le concombre (avec ou sans la peau) avec le jus de citron vert et le sirop, ou encore en faire un milkshake en remplaçant l’eau gazeuse par du lait."
   },
   'calisson': {
-    note: "Si vous n’êtes pas amateur d’amaretto ou n’en avez pas, le pastis seul fonctionne aussi.\nPour éviter que les pommes ne s’oxydent, les congeler avec tout ou partie du jus de citron."
+    note: "Sans amaretto, le pastis seul fonctionne aussi.\nPour éviter que les pommes ne s’oxydent, les congeler avec tout ou partie du jus de citron."
   },
   'paloma': {
     steps: ["Givrer de sel le bord d’un verre highball.", "Y verser la tequila et presser le citron vert.", "Ajouter la glace et la pincée de sel, puis compléter avec le soda au pamplemousse.", "Remuer doucement.", "Décorer d’un quartier de citron vert."]
@@ -1723,7 +1723,7 @@ const RECIPE_EDITS = {
     flavor: {"su": 2, "ac": 0, "am": 0, "as": 0, "fo": 3},
     ings: [{"id": "brandy", "qty": 25, "unit": "ml", "sub": true, "opt": false, "alts": []}, {"id": "rhum-ambre", "qty": 25, "unit": "ml", "sub": true, "opt": false, "alts": []}, {"id": "lait", "qty": 25, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "oeuf", "qty": 1, "unit": "", "sub": false, "opt": false, "alts": []}, {"id": "sirop-sucre", "qty": 15, "unit": "ml", "sub": true, "opt": false, "alts": []}],
     steps: ["Shaker tous les ingrédients avec des glaçons.", "Retirer la glace et shaker de nouveau pour émulsionner l’œuf.", "Filtrer sur glace.", "Exprimer un zeste d’orange, puis râper un peu de muscade sur le dessus."],
-    note: "Les spiritueux de base de ce cocktail varient beaucoup d’une recette à l’autre : n’hésitez pas à essayer d’autres associations, en mélange comme seuls !",
+    note: "Les spiritueux de base varient beaucoup d’une recette à l’autre : essayer d’autres associations, en mélange ou seuls.",
     source: "Cocktail traditionnel de la saison de Noel en Amérique"
   },
   'el-presidente': {
@@ -2245,8 +2245,8 @@ const COLLECTIONS = [
     blocks: [
       { type: 'text', title: 'Avant de commencer', text: 'Ces recettes se préparent directement dans le verre. Pas besoin de shaker, de verre à mélange ni de passoire.\n\nLe matériel minimum : un grand verre, beaucoup de glaçons, une cuillère et un doseur (ou un petit verre gradué).' },
       { type: 'recipes', title: 'Directement dans le verre', cols: 3, ids: ['gin-tonic', 'screwdriver', 'cuba-libre', 'whisky-ginger', 'campari-orange', 'moscow-mule', 'spritz', 'limoncello-spritz', 'kir', 'mimosa', 'americano', 'black-russian'] },
-      { type: 'tip', text: 'Le secret le plus simple : remplir le verre de glaçons jusqu’en haut. Plus il y a de glace, moins elle fond vite, et moins le cocktail est dilué.' },
-      { type: 'text', title: 'L’étape suivante : le shaker', text: 'Un shaker ouvre la porte aux « sours » : un alcool, du citron et du sucre. Sans shaker, un bocal bien fermé fait l’affaire.' },
+      { type: 'tip', text: 'Remplir le verre de glaçons jusqu’en haut. Plus il y a de glace, moins elle fond vite, et moins le cocktail est dilué.' },
+      { type: 'text', title: 'Avec un shaker', text: 'Il permet de faire des « sours » (un alcool, du citron et du sucre). Sans shaker, un bocal bien fermé fait l’affaire.' },
       { type: 'recipes', title: 'Premiers sours', cols: 3, ids: ['daiquiri', 'margarita', 'sidecar', 'white-lady', 'gin-fizz', 'cosmopolitan'] }
     ] },
   { id: 'soiree-rhum', group: 'Pour commencer', name: 'Soirée rhum', curator: 'Sélection Zeste', desc: 'Sept cocktails avec une seule base, le rhum, et une liste de courses courte.',
@@ -2289,10 +2289,10 @@ const COLLECTIONS = [
   { id: 'sans-alcool-classiques', group: 'Sans alcool', name: 'Les classiques sans alcool', curator: 'Sélection Zeste', desc: 'Des boissons pensées sans alcool dès le départ, du Shirley Temple aux créations de bars.',
     blocks: [
       { type: 'recipes', title: 'Les grands classiques', cols: 3, ids: ['shirley-temple', 'roy-rogers', 'arnold-palmer', 'pussyfoot', 'cinderella', 'lime-rickey', 'egg-cream', 'citronnade-maison', 'virgin-mary', 'prohibition-daisy'] },
-      { type: 'tip', text: 'Un verre sans alcool mérite le même soin : glaçons en quantité, agrumes pressés au dernier moment et verre refroidi.' },
+      { type: 'tip', text: 'Comme pour un cocktail alcoolisé : beaucoup de glaçons, des agrumes pressés au dernier moment et un verre refroidi.' },
       { type: 'recipes', title: 'Créations de bars', cols: 3, ids: ['espresso-tonic', 'cloudy-tokyo', 'distinguished-guest', 'cold-brew-julep', 'sparkling-almond', 'pinch-hitter', 'dawn-patrol', 'big-juicy', 'berry-blast', 'ginger-no-jito'] }
     ] },
-  { id: 'sans-alcool-monde', group: 'Sans alcool', name: 'Tour du monde sans alcool', curator: 'Sélection Zeste', desc: 'Aguas frescas, lassi, café frappé, sekanjabin : les boissons fraîches des cinq continents.',
+  { id: 'sans-alcool-monde', group: 'Sans alcool', name: 'Tour du monde sans alcool', curator: 'Sélection Zeste', desc: 'Aguas frescas, lassi, café frappé, sekanjabin : des boissons fraîches ou chaudes d’Amérique, d’Asie et d’Europe.',
     blocks: [
       { type: 'recipes', title: 'Mexique et Amérique latine', cols: 3, ids: ['agua-jamaica', 'agua-sandia', 'agua-pepino', 'horchata', 'agua-tamarindo', 'agua-limon-chia', 'limonada-suica'] },
       { type: 'recipes', title: 'Asie et Moyen-Orient', cols: 3, ids: ['mango-lassi', 'nimbu-pani', 'sekanjabin', 'limonana', 'thai-iced-tea', 'chai-glace', 'ca-phe-sua-da'] },
@@ -2307,7 +2307,7 @@ const COLLECTIONS = [
       { type: 'recipes', title: 'Chaud, pour l’hiver', cols: 3, ids: ['vin-chaud', 'cidre-chaud', 'eggnog', 'sbiten', 'chocolate-taza', 'hot-toddy'] }
     ] },
   { id: 'tiki', group: 'Sélections Zeste', name: 'Soirée tiki', curator: 'Sélection Zeste', desc: 'Rhums, fruits exotiques et verres qui débordent.', ids: ['mai-tai', 'zombie', 'pina-colada', 'jungle-bird', 'painkiller', 'hurricane', 'blue-hawaiian', 'queens-park-swizzle', 'chartreuse-swizzle', 'singapore-sling', 'planters-punch', 'dark-n-stormy', 'barracuda'] },
-  { id: 'modernes', group: 'Sélections Zeste', name: 'Les classiques modernes', curator: 'Sélection Zeste', desc: 'Les créations de bars des trente dernières années, devenues des incontournables.',
+  { id: 'modernes', group: 'Sélections Zeste', name: 'Les classiques modernes', curator: 'Sélection Zeste', desc: 'Des créations de bars depuis les années 1980, de New York à Londres.',
     blocks: [
       { type: 'text', title: 'Le renouveau des années 2000', text: 'À partir des années 1990, des bars comme Milk & Honey, Pegu Club ou Death & Co à New York remettent au goût du jour les techniques et les ingrédients d’avant la Prohibition. Leurs créations sont aujourd’hui servies dans le monde entier.' },
       { type: 'recipes', title: 'New York', cols: 3, ids: ['penicillin', 'paper-plane', 'oaxaca-old-fashioned', 'little-italy', 'red-hook', 'greenpoint', 'enzoni', 'siesta', 'division-bell', 'old-cuban', 'gin-gin-mule', 'fitzgerald'] },
@@ -2315,21 +2315,21 @@ const COLLECTIONS = [
       { type: 'recipes', title: 'Côte Ouest', cols: 3, ids: ['revolver', 'black-manhattan', 'jasmine', 'chartreuse-swizzle', 'kentucky-buck', 'amaretto-sour'] },
       { type: 'recipes', title: 'Ailleurs', cols: 3, ids: ['gin-basil-smash', 'white-negroni', 'naked-and-famous', 'bitter-giuseppe'] }
     ] },
-  { id: 'hiver', group: 'Sélections Zeste', name: 'Pour l’hiver', curator: 'Sélection Zeste', desc: 'Boissons chaudes et réconfortantes, avec et sans alcool.',
+  { id: 'hiver', group: 'Sélections Zeste', name: 'Pour l’hiver', curator: 'Sélection Zeste', desc: 'Des boissons chaudes, avec et sans alcool.',
     blocks: [
       { type: 'recipes', title: 'Avec alcool', cols: 3, ids: ['hot-toddy', 'vin-chaud', 'irish-coffee', 'eggnog'] },
       { type: 'recipes', title: 'Sans alcool', cols: 3, ids: ['chocolate-taza', 'cidre-chaud', 'golden-milk', 'cafe-de-olla', 'sbiten', 'teh-tarik', 'the-gingembre-citron'] },
       { type: 'tip', text: 'Préchauffer la tasse avec de l’eau chaude : la boisson reste chaude bien plus longtemps.' }
     ] },
   { id: 'sans-shaker', group: 'Sélections Zeste', name: 'Sans shaker', curator: 'Sélection Zeste', desc: 'Tout se prépare directement dans le verre, sans matériel.', filter: r => r.method === 'Dans le verre' },
-  { id: 'sours', group: 'Sélections Zeste', name: 'La famille des sours', curator: 'Sélection Zeste', desc: 'Un alcool, du citron, du sucre : la structure la plus copiée du bar.', ids: ['whiskey-sour', 'pisco-sour', 'daiquiri', 'margarita', 'sidecar', 'white-lady', 'new-york-sour', 'bees-knees', 'clover-club', 'penicillin'] },
-  { id: 'bulles', group: 'Sélections Zeste', name: 'Avec des bulles', curator: 'Sélection Zeste', desc: 'Champagne, prosecco et crémant pour les grandes occasions.', ids: ['french-75', 'champagne-cocktail', 'kir-royal', 'mimosa', 'bellini', 'old-cuban', 'russian-spring-punch', 'spritz', 'hugo-spritz'] },
-  { id: 'cocktails-zeste', group: 'Sélections Zeste', name: 'Cocktails Zeste', curator: 'Sélection Zeste', desc: 'Les créations originales de Zeste, imaginées et testées pour l’appli.', filter: isZeste },
+  { id: 'sours', group: 'Sélections Zeste', name: 'La famille des sours', curator: 'Sélection Zeste', desc: 'Un alcool, du citron et du sucre, du Whiskey Sour à la Margarita.', ids: ['whiskey-sour', 'pisco-sour', 'daiquiri', 'margarita', 'sidecar', 'white-lady', 'new-york-sour', 'bees-knees', 'clover-club', 'penicillin'] },
+  { id: 'bulles', group: 'Sélections Zeste', name: 'Avec des bulles', curator: 'Sélection Zeste', desc: 'Des cocktails au champagne, au prosecco ou au crémant.', ids: ['french-75', 'champagne-cocktail', 'kir-royal', 'mimosa', 'bellini', 'old-cuban', 'russian-spring-punch', 'spritz', 'hugo-spritz'] },
+  { id: 'cocktails-zeste', group: 'Sélections Zeste', name: 'Cocktails Zeste', curator: 'Sélection Zeste', desc: 'Les recettes créées pour Zeste.', filter: isZeste },
   { id: 'anisee', group: 'Sélections Zeste', name: 'La collection anisée', curator: 'Sélection Zeste', desc: 'Des créations originales à base de pastis : herbes, miel, pomme et glace pilée.',
     blocks: [
-      { type: 'text', title: 'Le pastis autrement', text: 'Le pastis ne se limite pas au verre d’eau fraîche. Son anis et sa réglisse s’accordent avec le miel, les fruits blancs et l’amertume d’un bitter. Ces recettes sont des créations Zeste.\n\nLes pastis diffèrent par leur dosage de réglisse et d’herbes : n’hésitez pas à comparer plusieurs marques.' },
+      { type: 'text', title: 'Le pastis en cocktail', text: 'L’anis et la réglisse du pastis s’accordent avec le miel, les fruits blancs et l’amertume d’un bitter. Ces recettes sont des créations Zeste.\n\nLes pastis diffèrent par leur dosage de réglisse et d’herbes : comparer plusieurs marques aide à choisir.' },
       { type: 'recipes', title: 'Les créations', cols: 3, ids: ['la-ruche', 'le-verger', 'mauresque-pomme', 'calisson', 'red-negronito'] },
-      { type: 'tip', text: 'Le pastis se marie très bien avec le froid : servir bien glacé, avec beaucoup de glaçons, et ne pas hésiter à ajouter quelques traits de bitter.' }
+      { type: 'tip', text: 'Servir bien glacé, avec beaucoup de glaçons, et ajouter quelques traits de bitter selon le goût.' }
     ] },
 ];
 
@@ -2357,11 +2357,11 @@ const PREPS = [
   P('prep-sirop-miel', 'Sirop de miel', 'sirop-miel', 'Sirops & cordials', 400,
     [['miel', 100, 'ml'], ['eau', 300, 'ml']],
     ["Chauffer l'eau sans la porter à ébullition.", 'Hors du feu, ajouter le miel et remuer jusqu\'à obtenir un liquide homogène.', 'Laisser refroidir, puis mettre en bouteille.'],
-    'Au réfrigérateur : environ 1 mois.', "Le miel seul est trop difficile à doser. De plus, il cristallise au contact du froid et se figerait donc dans votre shaker ou verre.", 'Formule classique de bar'),
+    'Au réfrigérateur : environ 1 mois.', "Le miel seul est difficile à doser, et il se fige au contact du froid, dans le shaker ou le verre.", 'Formule classique de bar'),
   P('prep-sirop-rose', 'Sirop de rose', 'sirop-rose', 'Sirops & cordials', 1000,
     [['sucre-blanc', 600, 'g'], ['eau', 600, 'ml'], ['roses', 20, ''], ['citron', 1, 'c. à soupe']],
     ['Ajouter les pétales de rose, séparés de leurs boutons, à l’eau dans une casserole.', 'Faire chauffer l’eau autour de 30 °C. L’eau doit être tiède au toucher, sans bulle au fond.', 'Ajouter le sucre une fois la température atteinte en retirant du feu.', 'Ajouter le jus de citron afin de favoriser la conservation.', 'Laisser reposer au moins toute une nuit à couvert.', 'Filtrer dans un contenant hermétique.'],
-    'Au réfrigérateur, 1 à 2 mois selon la quantité de sucre.', 'Les variétés de rose plus anciennes ont un goût plus prononcé. Essayez de varier les variétés dans une même recette pour trouver le mélange qui vous convient le plus.', 'Zeste'),
+    'Au réfrigérateur, 1 à 2 mois selon la quantité de sucre.', 'Les variétés de rose plus anciennes ont un goût plus prononcé. Mélanger plusieurs variétés dans une même recette permet de trouver le goût voulu.', 'Zeste'),
   P('prep-puree-peche', 'Purée de pêche blanche', 'puree-peche', 'Autres', 350,
     [['peche-blanche', 500, 'g'], ['citron', 10, 'ml', 'o']],
     ['Plonger les pêches 30 secondes dans l\'eau bouillante, puis dans l\'eau froide : la peau s\'enlève toute seule.', 'Dénoyauter et couper la chair en morceaux.', 'Mixer avec le jus de citron jusqu\'à obtenir une purée lisse, puis passer au tamis fin si besoin.', 'Utiliser aussitôt ou conserver au froid.'],
@@ -2373,7 +2373,7 @@ const PREPS = [
   P('prep-sirop-curcuma', 'Sirop de curcuma', 'sirop-curcuma', 'Sirops & cordials', 700,
     [['curcuma', 30, 'g'], ['sucre-blanc', 400, 'g'], ['eau', 475, 'ml']],
     ['Faire griller le curcuma à sec dans une poêle, à feu moyen, jusqu’à ce qu’il devienne parfumé.', 'Ajouter le sucre, puis l’eau, et remuer pour mélanger.', 'Laisser chauffer en retirant du feu avant l’ébullition.', 'Laisser refroidir, puis filtrer à travers un linge fin et mettre en bouteille.'],
-    'Au réfrigérateur : environ 2 semaines.', 'Griller le curcuma réveille ses arômes. Le linge fin retient la poudre, qu’un filtre plus grossier laisserait passer.', 'Iain Griffiths, recette du Dawn Patrol'),
+    'Au réfrigérateur : environ 2 semaines.', 'Griller le curcuma le rend plus parfumé. Le linge fin retient la poudre, qu’un filtre plus grossier laisserait passer.', 'Iain Griffiths, recette du Dawn Patrol'),
   P('prep-sirop-cannelle', 'Sirop de cannelle', 'sirop-cannelle', 'Sirops & cordials', 450,
     [['sucre-blanc', 300, 'g'], ['eau', 300, 'ml'], ['cannelle', 4, 'pièce']],
     ['Porter l\'eau et le sucre à frémissement en remuant jusqu\'à dissolution.', 'Ajouter les bâtons de cannelle cassés en deux et laisser frémir 10 minutes.', 'Éteindre, couvrir et laisser infuser 1 heure.', 'Retirer la cannelle, laisser refroidir et mettre en bouteille.'],
