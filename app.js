@@ -1,7 +1,7 @@
 /* Zeste : logique de l'application. Les données de départ sont dans data.js. */
 'use strict';
 
-const APP_VERSION = '0.73.2';
+const APP_VERSION = '0.74.0';
 const KEY = 'zeste-v1';
 const UNITS = [['ml', 'mL'], ['cl', 'cL'], ['oz', 'oz (→ mL)'], ['cup', 'cup (→ mL)'], 'g', ['', 'sans unité'], 'trait', 'goutte', 'c. de bar', 'c. à café', 'c. à soupe', 'pièce', 'feuille', 'brin', 'quartier', 'tranche', ['zeste', 'Zeste'], 'pincée', 'à compléter'];
 const UNIT_LBL = { ml: 'mL', cl: 'cL', oz: 'oz', zeste: 'Zeste' }; // unités affichées (SI : litre en L majuscule ; Zeste avec la majuscule de l'appli)
@@ -945,7 +945,7 @@ function renderCatalogue(m) {
       <label class="field" for="cf-origin"><span>Origine</span><select id="cf-origin">${opts(ORIGIN_F, UI.f.origin)}</select></label>
       <label class="field" for="cf-method"><span>Méthode</span><select id="cf-method">${opts([['', 'Toutes'], ...METHODS.map(x => [x, x])], UI.f.method)}</select></label>
       <label class="field" for="cf-glass"><span>Verre</span><select id="cf-glass">${opts([['', 'Tous'], ...GLASSES.map(x => [x, x])], UI.f.glass)}</select></label>
-      <label class="field" for="cf-tag"><span>Mood / tag</span><select id="cf-tag">${opts([['', 'Tous'], ...tags.map(x => [x, x])], UI.f.tag)}</select></label>
+      <label class="field" for="cf-tag"><span>Style</span><select id="cf-tag">${opts([['', 'Tous'], ...tags.map(x => [x, x])], UI.f.tag)}</select></label>
     </aside>
     <div class="cat-main">
       <div class="cat-search"><label class="search" for="cf-q">${SEARCH_ICON}<input id="cf-q" type="search" placeholder="Nom, barman, ingrédient, tag…" value="${esc(UI.q)}" autocomplete="off"></label></div>
@@ -1057,7 +1057,7 @@ function renderResults() {
     return sep + `<button class="card" data-act="open" data-id="${esc(r.id)}" style="--c:${okColor(r.color)}">
       <span class="cv">${visual(r)}<span class="pill ${cls}">${txt}</span></span>
       <span class="cb"><span class="cname">${esc(r.name)}</span>${r.subtitle ? `<span class="csub">${esc(r.subtitle)}</span>` : ''}<span class="cmeta">${esc(r.method)} · ${esc(r.glass)}</span>${parentOf(r) ? `<span class="cvar">${r.ver ? 'Ma version de' : 'Variante de'} ${esc(parentOf(r).name)}</span>` : ''}
-      <span class="crow">${rt ? starsHTML(rt) : '<span class="unrated">Pas encore noté</span>'}${isNA(r) ? '<span class="otag">Sans alcool</span>' : r.origin === 'Original' ? `<span class="otag">${isZeste(r) ? 'Zeste' : r.by === 'other' ? 'Original' : 'Ma création'}</span>` : ''}</span></span></button>`;
+      <span class="cfoot">${rt ? starsHTML(rt) : ''}${isNA(r) ? '<span class="otag">Sans alcool</span>' : r.origin === 'Original' ? `<span class="otag">${isZeste(r) ? 'Zeste' : r.by === 'other' ? 'Original' : 'Ma création'}</span>` : ''}</span></span></button>`;
   }).join('') : `<div class="empty"><p>Aucun cocktail ne correspond.</p><button class="btn small" data-act="clear-all">Tout réafficher</button></div>`;
 }
 
@@ -1091,12 +1091,22 @@ const hourOf = d => d.getHours() + d.getMinutes() / 60;
 function moment(h) {
   const hasTag = (r, t) => t.some(x => r.tags.includes(x));
   const light = r => r.flavor.fo == null || r.flavor.fo <= 2;
-  if (h >= 6 && h < 11.5) return { key: 'matin', title: 'Ce matin', lead: 'Des recettes de brunch, légères et fruitées.', pick: r => hasTag(r, ['Brunch']) || (hasTag(r, ['Fruité']) && light(r)) };
-  if (h >= 11.5 && h < 14) return { key: 'midi', title: 'Ce midi', lead: 'Des verres légers pour ouvrir l’appétit avant le déjeuner.', pick: r => hasTag(r, ['Apéritif', 'Brunch', 'Pétillant']) && light(r) };
-  if (h >= 14 && h < 17) return { key: 'aprem', title: 'Cet après-midi', lead: 'Des verres frais et peu alcoolisés pour la journée.', pick: r => hasTag(r, ['Rafraîchissant', 'Estival', 'Pétillant']) && light(r) };
-  if (h >= 17 && h < 21) return { key: 'apero', title: 'L’heure de l’apéro', lead: 'Amers, bulles et spritz pour ouvrir l’appétit.', pick: r => hasTag(r, ['Apéritif']) };
-  if (h >= 21 && h < 24) return { key: 'soiree', title: 'Ce soir', lead: 'Des classiques pour la soirée et la fin de repas.', pick: r => hasTag(r, ['Festif', 'Digestif', 'Tiki', 'Fin de soirée']) };
-  return { key: 'nuit', title: 'Fin de soirée', lead: 'À cette heure, plutôt sans alcool.', pick: r => isNA(r) };
+  if (h >= 6 && h < 11.5) return { key: 'matin', title: 'Ce matin', pick: r => hasTag(r, ['Brunch']) || (hasTag(r, ['Fruité']) && light(r)) };
+  if (h >= 11.5 && h < 14) return { key: 'midi', title: 'Ce midi', pick: r => hasTag(r, ['Apéritif', 'Brunch', 'Pétillant']) && light(r) };
+  if (h >= 14 && h < 17) return { key: 'aprem', title: 'Cet après-midi', pick: r => hasTag(r, ['Rafraîchissant', 'Estival', 'Pétillant']) && light(r) };
+  if (h >= 17 && h < 21) return { key: 'apero', title: 'L’heure de l’apéro', pick: r => hasTag(r, ['Apéritif']) };
+  if (h >= 21 && h < 24) return { key: 'soiree', title: 'Ce soir', pick: r => hasTag(r, ['Festif', 'Digestif', 'Tiki', 'Fin de soirée']) };
+  return { key: 'nuit', title: 'Fin de soirée', pick: r => isNA(r) };
+}
+/* Ingrédients du cocktail du moment, sur une ligne : « Prosecco, Aperol, eau gazeuse ». Le premier mot perd sa majuscule
+   quand c'est un nom commun ; les marques (Campari, Lillet…) la gardent. */
+const COMMON_SPIRIT = /^(gin|vodka|rhum|whisk|bourbon|scotch|rye|tequila|mezcal|cognac|brandy|armagnac|calvados|cacha|pisco|eau-de-vie|absinthe|pastis|liqueur|cr[eè]me|triple|cura[cç]ao|marasquin|amaretto|limoncello|falernum|amaro|bitters)/i;
+function momentIngs(r) {
+  return r.ings.filter(i => !i.opt).map((i, k) => {
+    const n = rowName(i), g = S.ings[i.id] || {};
+    const common = ['Spiritueux', 'Liqueurs', 'Bitters'].includes(g.fam) ? COMMON_SPIRIT.test(n) : !/^(Lillet|Tabasco|Fee )/.test(n);
+    return k && common ? n.charAt(0).toLowerCase() + n.slice(1) : n;
+  }).join(', ');
 }
 function hcard(r, sub) {
   return `<button class="hcard" data-act="open" data-id="${esc(r.id)}" style="--c:${okColor(r.color)}"><span class="cv">${visual(r)}${isNA(r) ? '<span class="na-pill">Sans alcool</span>' : ''}</span><span class="hname">${esc(r.name)}</span>${sub ? `<span class="hsub">${esc(sub)}</span>` : ''}</button>`;
@@ -1131,7 +1141,7 @@ function renderHome(m) {
   ${yearHomeHTML()}
   ${feat ? `<section class="moment" style="--c:${okColor(feat.color)}">
     <button class="moment-v" data-act="open" data-id="${esc(feat.id)}" aria-label="${esc(feat.name)}">${visual(feat)}</button>
-    <div class="moment-t" data-act="open" data-id="${esc(feat.id)}"><p class="eyebrow">${esc(M.title)} · <span class="now-h">${esc(hour)}</span></p><h1>${esc(feat.name)}</h1><p class="lead">${esc(M.lead)}</p>
+    <div class="moment-t" data-act="open" data-id="${esc(feat.id)}"><p class="eyebrow">${esc(M.title)} · <span class="now-h">${esc(hour)}</span></p><h1>${esc(feat.name)}</h1><p class="lead">${esc(momentIngs(feat))}</p>
       <p class="hint">${esc(feat.method)} · ${esc(feat.glass)}${abv != null ? ` · ≈ ${abv} % vol.` : ''} · ${ok(feat) ? 'réalisable avec le bar' : 'manquant : ' + esc(an.get(feat.id).miss.map(ingName).join(', '))}</p></div>
   </section>` : ''}
   ${freshHomeHTML(an)}
@@ -1145,7 +1155,7 @@ function renderHome(m) {
   ${hrow('Consultés récemment', seen.slice(0, 14).map(r => hcard(r, r.method)))}
   <section class="hsec"><div class="shead"><h2>Explorer</h2></div>
     <div class="explore"><div class="chips"><button class="chip big" data-act="go-ing">Chercher par ingrédients</button></div><h3 class="lbl">Par alcool</h3><div class="chips">${SPIRITS.map(s => `<button class="chip big" data-act="go-base" data-v="${esc(s)}">${esc(SPIRIT_LABEL[s])}</button>`).join('')}</div>
-    <h3 class="lbl">Par mood</h3><div class="chips">${tags.map(t => `<button class="chip" data-act="go-tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <h3 class="lbl">Par style</h3><div class="chips">${tags.map(t => `<button class="chip" data-act="go-tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <h3 class="lbl">Par niveau</h3><div class="chips"><button class="chip" data-act="go-easy">Facile : peu d’ingrédients, sans technique</button><button class="chip" data-act="go-na">Sans alcool</button></div></div>
   </section>
   ${hrow('Collections', allColls().map(c => { const it = collRecipes(c); return `<button class="hcard coll-mini" data-act="open-coll" data-id="${esc(c.id)}"><span class="mosaic">${it.slice(0, 4).map(r => `<span style="--c:${okColor(r.color)}">${visual(r)}</span>`).join('')}</span><span class="hname">${esc(c.name)}</span><span class="hsub">${esc(c.curator || '')}</span></button>`; }), `<button class="btn small ghost" data-act="go-colls">Tout voir</button>`)}
@@ -1194,7 +1204,7 @@ function renderBarTop() {
     return { id, won: S.recipes.filter((r, i) => cur[i] > 0 && !analyze(r, o2).miss.length) };
   }).filter(g => g.won.length).sort((a, b) => b.won.length - a.won.length || ingName(a.id).localeCompare(ingName(b.id), 'fr')).slice(0, 6);
   el.innerHTML = `<div class="stats"><div><b>${S.owned.length}</b><span>${plural(S.owned.length, 'ingrédient')}</span></div><div><b>${nOk}</b><span>${plural(nOk, 'réalisable')}</span></div><div><b>${nOne}</b><span>à 1 ingrédient près</span></div></div>
-  ${gains.length ? `<section class="sec unlock"><h2>À acheter en priorité</h2><p class="hint">Les ingrédients qui débloquent le plus de recettes.</p><ol>${gains.map(g => `<li><span class="gain">+${g.won.length}</span><span>${esc(ingName(g.id))}<small>${esc(g.won.slice(0, 4).map(r => r.name).join(', '))}${g.won.length > 4 ? '…' : ''}</small></span><button class="btn small" data-act="own-add" data-id="${esc(g.id)}">Je l'ai</button></li>`).join('')}</ol></section>` : ''}`;
+  ${gains.length ? `<section class="sec unlock"><h2>À acheter en priorité</h2><p class="hint">Pour chacun, le nombre de recettes en plus.</p><ol>${gains.map(g => `<li><span class="gain">+${g.won.length}</span><span>${esc(ingName(g.id))}<small>${esc(g.won.slice(0, 4).map(r => r.name).join(', '))}${g.won.length > 4 ? '…' : ''}</small></span><button class="btn small" data-act="own-add" data-id="${esc(g.id)}">Je l'ai</button></li>`).join('')}</ol></section>` : ''}`;
 }
 function ownRow(id, own) {
   const i = S.ings[id], cat = i.cat !== i.name ? i.cat : '', abv = +i.abv ? fr(+i.abv) + ' %' : '';
@@ -1686,7 +1696,7 @@ function renderPrivacy(m) {
   const sec = (id, t, body) => `<section class="panel"${id ? ` id="${id}"` : ''}><h2>${t}</h2>${body}</section>`;
   m.innerHTML = `<h1 class="view">Confidentialité</h1>
   <div class="about" id="confidentialite">
-  ${sec('', 'En bref', `<p>Zeste n'affiche aucune publicité et ne dépose aucun cookie. Une mesure d'audience anonyme (Umami, données stockées dans l'Union européenne) compte les visites et les écrans ouverts, et peut être refusée en un geste : voir <button type="button" class="linkish" data-act="aud-see">Mesure d'audience</button>. À part elle, rien n'est chargé chez un tiers : les polices viennent de Zeste, les photos de sa base. Sans cookie de suivi, aucun bandeau de consentement n'est nécessaire.</p>
+  ${sec('', 'En bref', `<p>Zeste n'affiche aucune publicité et ne dépose aucun cookie. Une mesure d'audience anonyme (Umami, données stockées dans l'Union européenne) compte les visites et les écrans ouverts, et peut être refusée dans la partie <button type="button" class="linkish" data-act="aud-see">Mesure d'audience</button>. À part elle, rien n'est chargé chez un tiers : les polices viennent de Zeste, les photos de sa base. Sans cookie de suivi, aucun bandeau de consentement n'est nécessaire.</p>
     <p>Le compte est facultatif : sans lui, l'appli fonctionne entièrement sur l'appareil.</p>`)}
   ${sec('', 'Responsable', `<p>${EDITOR}, éditeur de Zeste. Pour toute question ou demande : <a href="mailto:${ZESTE_CONTACT}">${ZESTE_CONTACT}</a>.</p>`)}
   ${sec('', 'Sans compte', `<p>Les données (bar, listes, étoiles, avis, créations, photos, verrerie, carnet) restent sur l'appareil, dans le stockage du navigateur. Seul le catalogue de recettes est téléchargé depuis la base en ligne de Zeste.</p>
@@ -2137,7 +2147,7 @@ function renderShop(m) {
       <p class="hint">Une seule liste pour tout l'appareil : les recettes ajoutées s'y cumulent, avec les quantités à acheter. Ce qui est déjà dans le bar est mis de côté.</p>
       ${items.length ? `<div class="shead"><h2>Combien de verres ?</h2>${glass.length ? presetsHTML('shop-all', servCfg({}), common) : ''}</div>
         ${glass.length ? '<p class="hint">Le choix du haut s\'applique à toutes les recettes servies au verre ; chaque recette se règle ensuite séparément.</p>' : ''}
-        <div class="srecs">${rows}</div>` : `<p class="muted">La liste est vide. Une recette s'ajoute depuis sa fiche ; toutes celles d'une liste ou d'une collection s'ajoutent d'un seul geste depuis la page Listes.</p>`}
+        <div class="srecs">${rows}</div>` : `<p class="muted">La liste est vide. Une recette s'ajoute depuis sa fiche ; toutes celles d'une liste ou d'une collection s'ajoutent ensemble depuis la page Listes.</p>`}
       <div class="inline-form"><input id="shop-add-i" type="text" list="dl-shop" placeholder="Ajouter une recette du catalogue" aria-label="Ajouter une recette à la liste de courses" autocomplete="off"><button class="btn small" data-act="shop-add-name">Ajouter</button></div>
       <datalist id="dl-shop">${addable.map(r => `<option value="${esc(r.name)}"></option>`).join('')}</datalist>
     </section></div>
@@ -2191,7 +2201,7 @@ function openDetail(id, keep, back) {
       <div class="d-hero dhero o1">${visual(r)}</div>${creditHTML(r)}
       <section class="sec o6"><h2>Profil de goût</h2>${TASTE.every(([k]) => r.flavor[k] == null) ? '<p class="hint">Profil de goût non renseigné.</p>' : `<div class="taste">${TASTE.map(([k, l]) => { const v = r.flavor[k]; return `<div class="taste-row"><span>${l}</span><span class="pips${v == null ? ' unk' : ''}">${[1, 2, 3, 4, 5].map(n => `<i class="${v != null && n <= v ? 'on' : ''}"></i>`).join('')}</span><span class="tv">${v == null ? '—' : esc(v)}</span></div>`; }).join('')}</div>`}</section>
       ${top || ro ? '' : avis('o8')}
-      ${r.tags.length ? `<section class="sec o9"><h2>Mood</h2><div class="chips">${r.tags.map(t => `<button class="chip" data-act="by-tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></section>` : ''}
+      ${r.tags.length ? `<section class="sec o9"><h2>Style</h2><div class="chips">${r.tags.map(t => `<button class="chip" data-act="by-tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></section>` : ''}
     </div>
     <div class="d-right cols dz">
       <div class="d-head dz">
@@ -2583,7 +2593,7 @@ function openForm(id, variantOf, keep, ver) {
       /* Choix par cases (« — » = non renseigné, puis 0 à 5) : plus simple au doigt qu'un curseur, surtout sur iPhone. */
       const seg = [['', '—', 'Non renseigné'], ...[0, 1, 2, 3, 4, 5].map(n => [String(n), String(n), String(n)])].map(([val, txt, aria]) => { const on = val === '' ? u : !u && String(v) === val; return `<button type="button" class="tsg${on ? ' on' : ''}${val === '' ? ' unk-b' : ''}" data-act="taste-set" data-k="${k}" data-v="${val}" aria-pressed="${on}" aria-label="${l} : ${aria}">${txt}</button>`; }).join('');
       return `<div class="tsl" id="sl-${k}"><span class="tsl-l" id="tl-${k}">${l}</span><input type="hidden" id="rf-${k}" value="${u ? 0 : esc(v)}"><input type="checkbox" id="uk-${k}" class="uk" data-k="${k}" hidden${u ? ' checked' : ''}><div class="tseg" role="group" aria-labelledby="tl-${k}">${seg}</div></div>`; }).join('')}</div><p class="hint">${(() => { const fo = r.ings.length ? autoForce(r) : null, a = fo != null ? estAbv(r) : null; return fo != null ? `Force estimée d'après les ingrédients : ${fo} (≈ ${a} % vol.). ` : ''; })()}Laissée sur —, la force est estimée à l'enregistrement d'après le degré des ingrédients ; elle reste modifiable ensuite.</p></section>
-    <section class="sec"><h2>Mood et tags</h2>
+    <section class="sec"><h2>Styles</h2>
       <label class="field" for="rf-tags"><span>Tags, séparés par des virgules</span><input type="text" id="rf-tags" value="${esc(r.tags.join(', '))}" autocomplete="off"></label>
       <div class="chips">${tagsAll.map(t => `<button type="button" class="chip ${r.tags.includes(t) ? 'on' : ''}" data-act="tag-sugg" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     </section>
@@ -3352,7 +3362,19 @@ document.addEventListener('scroll', () => { if (AC.box) acPlace(); }, true);
 
 function syncTopbarH() { const t = document.querySelector('.topbar'); if (t) document.documentElement.style.setProperty('--topbar-h', t.offsetHeight + 'px'); }
 window.addEventListener('resize', syncTopbarH);
-new MutationObserver(enhanceSelects).observe(document.body, { childList: true, subtree: true });
+/* Espaces insécables avant ; : ? ! », après «, posées à l'affichage : une ligne ne commence jamais par une ponctuation.
+   Les champs et les listes de choix gardent leur texte exact (sa valeur est enregistrée). */
+const NBSP = '\u00a0', PUNCT = / (?=[;:?!»])|(?<=«) /g;
+function hardSpaces(root) {
+  if (root.nodeType === Node.TEXT_NODE) {
+    const p = root.parentElement; if (!p || p.closest('textarea,option,script,style')) return;
+    const t = root.nodeValue, u = t.replace(PUNCT, NBSP); if (u !== t) root.nodeValue = u;
+  } else if (root.nodeType === Node.ELEMENT_NODE) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) hardSpaces(w.currentNode);
+  }
+}
+hardSpaces(document.body);
+new MutationObserver(l => { enhanceSelects(); l.forEach(m => m.addedNodes.forEach(hardSpaces)); }).observe(document.body, { childList: true, subtree: true });
 (async () => {
   const navAtStart = history.state;
   await loadCachedCatalog(); await accLoad(); await adminLoad();

@@ -120,7 +120,7 @@ function oldExample(d) {
   const rb = p.locator('[data-act="reset"]');
   ok((await rb.textContent()).trim() === 'Tout effacer', 'bouton « Tout effacer »');
   await rb.click(); await wait(150);
-  ok((await p.locator('[data-act="reset"]').textContent()).trim() === 'Confirmer : tout effacer', 'confirmation demandée');
+  ok((await p.locator('[data-act="reset"]').textContent()).replace(/\s/g, ' ').trim() === 'Confirmer : tout effacer', 'confirmation demandée');
   ok(await p.evaluate(() => S.owned.length) === 18, 'rien d\'effacé avant la confirmation');
   await p.locator('[data-act="reset"]').scrollIntoViewIfNeeded(); await p.screenshot({ path: OUT + '/tout-effacer.png' });
   await p.locator('[data-act="reset"]').click(); await wait(400);

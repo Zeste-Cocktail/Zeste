@@ -21,7 +21,7 @@ sur une base neuve, les lancer dans l'ordre ci-dessous dans Supabase › SQL Edi
 | 11 | `inactifs.sql` | Schéma `zeste_compte` : avertissement et effacement des comptes inactifs (Vault, `pg_net`, Brevo) |
 
 Scripts de données, déjà lancés sur la base en ligne et inutiles sur une base neuve qui reçoit le catalogue à jour :
-`verrerie-glace.sql`, `verrerie-corrections.sql`, `volume-tablee.sql`.
+`verrerie-glace.sql`, `verrerie-corrections.sql`, `volume-tablee.sql`, `textes-impersonnels.sql`.
 
 `modeles-emails.md` : modèles des e-mails d'Auth (confirmation, mot de passe oublié, code de suppression), à coller dans
 Authentication › Emails › Templates. Le reste de la mise en route d'Auth (SMTP Brevo, URL, limites) est dans [comptes.md](comptes.md).
