@@ -33,7 +33,9 @@ Les appareils qui ont déjà l'appli affichent alors « Une nouvelle version de 
 
 ## Adresse du site
 
-Zeste est servi par GitHub Pages sur `https://zeste-cocktail.fr/` (domaine chez OVH), en remplacement de `noway-pe.github.io/Zeste/`.
+Zeste est servi par GitHub Pages sur `https://zeste-cocktail.fr/` (domaine chez OVH), en remplacement de `noway-pe.github.io/Zeste/`
+(adresse d'origine, du temps où le dépôt était sur le compte personnel NoWay-pe). Le dépôt est depuis le 28 décembre 2026 dans
+l'organisation GitHub Zeste-Cocktail : <https://github.com/Zeste-Cocktail/Zeste>.
 La bascule a été faite le 9 décembre 2026, en deux temps, car les données de l'appareil sont liées à l'adresse du site et ne la suivent pas :
 1. Version avec le bandeau « Zeste déménage » (affiché seulement sur l'ancienne adresse) : chacun ouvre l'appli, la met à jour et se connecte à un compte.
 2. Fichier `CNAME` (contenu : `zeste-cocktail.fr`) à la racine, une fois la zone DNS OVH en place : GitHub Pages sert alors le domaine
@@ -41,7 +43,8 @@ La bascule a été faite le 9 décembre 2026, en deux temps, car les données de
    elle est à réinstaller depuis la nouvelle.
 
 Zone DNS OVH : 4 entrées A sur le domaine nu (`185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`),
-4 entrées AAAA (`2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`), `www` en CNAME vers `noway-pe.github.io.`
+4 entrées AAAA (`2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`), `www` en CNAME vers `zeste-cocktail.github.io.`
+(l'organisation propriétaire du dépôt, sans le nom du dépôt).
 Dans la zone OVH, ne pas toucher aux entrées MX (boîte contact@), aux entrées de Brevo (authentification du domaine d'envoi) ni à DNSSEC.
 Supabase › Authentication › URL Configuration : Site URL `https://zeste-cocktail.fr/`, et les deux adresses dans les Redirect URLs.
 
