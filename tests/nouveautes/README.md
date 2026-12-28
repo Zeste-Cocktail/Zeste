@@ -115,3 +115,11 @@ PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/recherche-
 - Recette saisie dans le formulaire (Pamplemousse, 1, Zeste) : enregistrée sur le fruit, fiche « 1 Zeste de pamplemousse »,
   manquant sans pamplemousse dans le bar, disponible avec, nombre de verres, mode préparation, agrumes des courses (1/8 de fruit),
   plus aucun « zeste » en minuscule dans le catalogue, ordinateur en thème sombre.
+
+`champs-pieges.mjs` (sécurité) : du HTML est glissé dans chaque champ d'une sauvegarde importée, puis de la vitrine d'un hôte
+de party, et tous les écrans sont dessinés : rien ne doit devenir un élément de la page. Vérifie aussi que les vraies photos,
+notes et couleurs passent toujours. Un nouveau champ affiché s'ajoute à l'état d'essai (`essai()`).
+
+```sh
+PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/champs-pieges.mjs
+```

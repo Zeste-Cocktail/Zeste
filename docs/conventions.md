@@ -43,7 +43,8 @@ Un nouveau fichier JavaScript se déclare dans `index.html` (avant `app.js`) et 
 - JavaScript sans framework ni dépendance. Le dépôt garde des sources lisibles ; une minification éventuelle se fait au déploiement.
 - Tout texte venu de l'utilisateur, d'un invité, d'une publication ou de la base passe par `esc()` avant d'entrer dans du HTML.
   Une photo n'est affichée que si `okPhoto()` reconnaît son adresse. Ce qui vient d'un autre appareil (vitrine de party,
-  publications) est vérifié champ par champ avant affichage.
+  publications) est vérifié champ par champ avant affichage, et les nombres d'une sauvegarde importée passent par `numbersClean()`.
+  CodeQL analyse le dépôt sur GitHub ; `tests/nouveautes/champs-pieges.mjs` essaie chaque champ.
 - Les droits se vérifient dans la base (RLS, droits par colonne, fonctions `security definer` avec `set search_path`),
   jamais seulement dans l'appli.
 - Sobriété : peu de requêtes et des réponses courtes (empreintes, réponses « rien de neuf » de quelques octets), pas d'interrogation
