@@ -105,7 +105,7 @@ const INGREDIENTS = [
   ['liqueur-bergamote', 'Liqueur de bergamote (Italicus)', 'Liqueur de bergamote', 'Liqueurs', 'Autres fruits', 20],
   ['umeshu', 'Umeshu', 'Umeshu', 'Liqueurs', 'Autres fruits', 12],
   ['chartreuse', 'Chartreuse verte', 'Chartreuse verte', 'Liqueurs', 'Herbes & fleurs', 55],
-  ['chartreuse-jaune', 'Chartreuse jaune', 'Chartreuse jaune', 'Liqueurs', 'Herbes & fleurs', 40],
+  ['chartreuse-jaune', 'Chartreuse jaune', 'Chartreuse jaune', 'Liqueurs', 'Herbes & fleurs', 43],
   ['benedictine', 'Bénédictine', 'Bénédictine', 'Liqueurs', 'Herbes & fleurs', 40],
   ['licor-43', 'Licor 43', 'Licor 43', 'Liqueurs', 'Herbes & fleurs', 31],
   ['galliano', 'Galliano', 'Galliano', 'Liqueurs', 'Herbes & fleurs', 30],

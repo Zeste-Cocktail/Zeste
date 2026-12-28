@@ -1,4 +1,4 @@
--- Zeste 0.74 : textes du catalogue réécrits (style impersonnel, tournures plus simples).
+-- Zeste 0.74 : textes du catalogue réécrits (style impersonnel, tournures plus simples) et degré de la Chartreuse jaune.
 -- À lancer dans Supabase › SQL Editor, avant ou après la mise en ligne de la version 0.74.
 -- Seuls les passages listés changent : le reste de chaque fiche n'est pas touché.
 -- Peut être relancé sans risque : un passage déjà remplacé, ou réécrit entre-temps, est laissé tel quel.
@@ -126,6 +126,9 @@ begin
       where id = $3 and strpos(data::text, $1) > 0', t.tbl) using t.avant, t.apres, t.id;
   end loop;
 end $$;
+
+-- Chartreuse jaune : 43 % vol. sur la bouteille (le catalogue disait 40).
+update public.ingredients set abv = 43, updated_at = now() where id = 'chartreuse-jaune' and abv = 40;
 
 select t.tbl, t.id, t.apres as texte,
   case when strpos(d.data, t.apres) > 0 then 'à jour' else 'à vérifier : texte différent dans la base' end as etat
