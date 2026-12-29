@@ -128,6 +128,7 @@ await click(lea, '[data-act="cm-pub-open"]'); await lea.waitForSelector('#cm-nam
 await lea.$eval('#cm-sec', e => e.scrollIntoView({ block: 'start' })); await shot(lea, '1-publier');
 ok(/sa photo/.test(await sec(lea)) && /licence gratuite, non exclusive/.test(await sec(lea)), 'récapitulatif : photo, licence accordée à Zeste');
 ok(/La photo n'est pas générée par, ou en partie par, une IA autre que pour un travail de retouche\./.test(await sec(lea)), 'certification : photo non générée par IA');
+ok(/La photo peut être refusée si elle ne va pas avec le style des photos de Zeste/.test(await sec(lea)), 'prévenu avant l\'envoi : photo refusable pour son style');
 await click(lea, '[data-act="cm-pub-send"]');
 ok(/2 à 30 caractères/.test(await errText(lea)), 'sans nom affiché : refusé (' + await errText(lea) + ')');
 await lea.fill('#cm-name-pub', 'Zeste officiel'); await click(lea, '[data-act="cm-pub-send"]');

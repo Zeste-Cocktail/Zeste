@@ -26,6 +26,8 @@ Un nouveau fichier JavaScript se déclare dans `index.html` (avant `app.js`) et 
 - **« Zeste » s'écrit toujours avec un Z majuscule**, y compris le zeste d'agrume (« Exprimer un Zeste de citron »).
   Les textes du catalogue sont corrigés à l'affichage par `zZ()` (`app.js`) sans toucher aux données ; « zester » et « zesteur »
   restent en minuscule. Dans un nouveau texte, écrire « Zeste » directement.
+- **Nom public : « Zeste Cocktail »** (onglet, manifeste, aperçu des liens, images et textes partagés, éditeur des pages légales).
+  Dans l'appli et sous l'icône, le nom court « Zeste » suffit.
 - Le rôle de modération s'appelle « modérateur » (jamais d'abréviation).
 - Français soigné : espaces avant `:` `;` `?` `!` (ordinaires dans le code, rendues insécables à l'affichage par `hardSpaces()` dans `app.js`), guillemets « », apostrophe droite `'` dans le code, nombres décimaux avec une virgule (`fr()`).
 - Chaque écran porte la mention « L'abus d'alcool est dangereux pour la santé. À consommer avec modération. » (`legalHTML()`).

@@ -1645,13 +1645,13 @@ const reportHTML = () => `<p class="hint">Un bug, une recette fausse, une photo 
 const EDITOR = 'Noé PERRIER';
 function renderAbout(m) {
   const photos = `<section class="panel"><h2>Photos</h2>
-    <p>Les photos sous licence libre sont créditées sous chaque image, sur la fiche de la recette (auteur, source et licence).</p>
+    <p>Les photos sous licence libre sont créditées sous chaque image, sur la fiche de la recette (auteur, source et licence). Elles ont pu être recadrées et réduites pour l'affichage.</p>
     ${PUBLIC_RELEASE ? '<p class="hint">Les photos sans mention ont été réalisées pour Zeste.</p>' : '<p class="hint">Version de développement : certaines photos n\'ont pas encore de licence validée.</p>'}</section>`;
   m.innerHTML = `<h1 class="view">Mentions légales</h1>
   <div class="about">
   <p class="legal-big">L'abus d'alcool est dangereux pour la santé. À consommer avec modération.</p>
   <section class="panel" id="editeur"><h2>Éditeur</h2>
-    <p>Zeste est édité par ${EDITOR}, à titre personnel et non professionnel, qui en est aussi le directeur de la publication. Contact : <a href="mailto:${ZESTE_CONTACT}">${ZESTE_CONTACT}</a>.</p>
+    <p>Zeste Cocktail (« Zeste » dans l'appli) est édité par ${EDITOR}, à titre personnel et non professionnel, qui en est aussi le directeur de la publication. Contact : <a href="mailto:${ZESTE_CONTACT}">${ZESTE_CONTACT}</a>.</p>
     <p>Zeste est gratuit, sans publicité, et ne vend pas d'alcool. Il s'adresse aux personnes majeures.</p></section>
   <section class="panel"><h2>Hébergement</h2>
     <p>Site : GitHub Pages, de GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
@@ -2371,9 +2371,9 @@ async function drawCard(r, dark) {
   const fy = 1822;
   ctx.save(); ctx.translate(M, fy - 37); ctx.scale(1.9, 1.9); ctx.strokeStyle = C.fg; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.stroke(new Path2D('M3 5h18L12 15z')); ctx.stroke(new Path2D('M12 15v6M8 21h8')); ctx.restore();
-  ctx.font = `600 46px ${FZ}`; ctx.fillStyle = C.fg; ctx.fillText('Zeste', M + 56, fy);
+  ctx.font = `600 46px ${FZ}`; ctx.fillStyle = C.fg; ctx.fillText('Zeste Cocktail', M + 56, fy);
   const site = (location.host + location.pathname).replace(/(index\.html)?$/, '').replace(/\/$/, '');
-  ctx.font = `600 26px ${FB}`; ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, site, cw - 260), W - M, fy - 3); ctx.textAlign = 'left';
+  ctx.font = `600 26px ${FB}`; ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, site, cw - 420), W - M, fy - 3); ctx.textAlign = 'left';
   if (!na) { ctx.font = `400 21px ${FB}`; ctx.fillText("L'abus d'alcool est dangereux pour la santé. À consommer avec modération.", M, fy + 46); }
   return cv;
 }
@@ -2419,7 +2419,7 @@ function shareImg() {
 }
 function shareUrl() {
   const r = S.recipes.find(x => x.id === SHARE.id); if (!r) return;
-  navigator.share({ title: r.name + ' · Zeste', text: `${r.name}, une recette de cocktail sur Zeste`, url: shareLink(r) }).catch(e => { if (e && e.name !== 'AbortError') copyShareUrl(); });
+  navigator.share({ title: r.name + ' · Zeste Cocktail', text: `${r.name}, une recette de cocktail sur Zeste Cocktail`, url: shareLink(r) }).catch(e => { if (e && e.name !== 'AbortError') copyShareUrl(); });
 }
 async function copyShareUrl() {
   const r = S.recipes.find(x => x.id === SHARE.id); if (!r) return; const url = shareLink(r);
