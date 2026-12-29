@@ -140,7 +140,7 @@ const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDB
   const l0 = HITS.list, g0 = HITS.get;
   const p = await page('public');
   const names = await p.evaluate(() => reviewIds().map(id => [reviewName(id), PHOTOS[id]]));
-  ok(names.length === 23, `23 photos à vérifier connues du catalogue (${names.length})`);
+  ok(names.length === 24, `24 photos à vérifier connues du catalogue (${names.length})`);
   ok(names.every(([, f]) => !fs_exists(f)), 'leurs fichiers ne sont plus dans le dépôt');
   names.forEach(([n]) => STORE.set(n, { type: 'image/jpeg', body: JPEG }));
   const id = await p.evaluate(() => reviewIds()[0]);

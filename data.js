@@ -2199,7 +2199,7 @@ const PHOTO_STATUS = {
   'french-martini': 'ok',
   'frozen-daiquiri': 'ok',
   'le-verger': 'ok',
-  'margarita': 'ok',
+  'margarita': 'test',
   'pineapple-espresso-tonic': 'ok',
   'roots-and-rituals': 'ok',
   'spritz': 'ok',

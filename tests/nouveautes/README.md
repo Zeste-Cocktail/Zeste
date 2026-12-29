@@ -68,7 +68,7 @@ PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/credits.mj
 - Mise à jour : ancien jeu d'essai intact retiré (créations et verrerie gardées) ; une bouteille, une étoile, un avis ou une liste changés,
   ou le bandeau déjà fermé : tout est gardé. Une sauvegarde de l'ancien exemple restaurée reste telle quelle.
 - « Tout effacer » : confirmation, tout effacé (créations, verrerie comprises), gardé après rechargement.
-- Photos à vérifier (version 1.0) : les 23 connues du catalogue, plus dans le dépôt ; verre dessiné sans compte ou avec un compte
+- Photos à vérifier (version 1.0) : les 24 connues du catalogue, plus dans le dépôt ; verre dessiné sans compte ou avec un compte
   ordinaire (aucune lecture de l'espace privé), photo privée affichée en mode admin (blob:, jamais enregistrée) avec sa mention.
 
 ```sh
