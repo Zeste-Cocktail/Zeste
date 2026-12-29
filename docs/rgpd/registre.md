@@ -57,8 +57,8 @@ La page « Confidentialité » de l'appli (`renderPrivacy` dans `app.js`) dit la
 | Finalité | Publier ses créations pour tous sous un nom affiché, les modérer avant publication, traiter les signalements |
 | Base légale | Exécution du contrat (la publication est demandée par la personne, avec sa certification et la licence accordée à Zeste) |
 | Personnes | Comptes qui publient ou signalent ; modérateurs |
-| Données | Nom affiché (pas l'e-mail) ; recette et photo publiées ; demandes (date de la certification, motif, réponse de la modération) ; signalements (compte, motif, note) |
-| Destinataires | Tout le monde pour les recettes publiées et le nom affiché ; la personne et la modération pour les demandes ; la modération pour les signalements |
+| Données | Nom affiché (pas l'e-mail) ; recette et photo publiées ; demandes (date de la certification, motif, réponse de la modération) ; accord pour les bars (oui ou non, date) ; signalements (compte, motif, note) |
+| Destinataires | Tout le monde pour les recettes publiées et le nom affiché (appli, page du site, moteurs de recherche) ; la personne et la modération pour les demandes ; la modération pour les signalements |
 | Sous-traitants | Supabase |
 | Durée | Recette publiée : tant qu'elle n'est pas retirée (sur demande motivée), même après la suppression du compte, mais alors sans nom (« ancien membre »). Demandes traitées et signalements : 1 an. Demandes en attente : effacées avec le compte |
 
@@ -82,7 +82,7 @@ La page « Confidentialité » de l'appli (`renderPrivacy` dans `app.js`) dit la
 | Finalité | Connaître la fréquentation : visites, durée, écrans utilisés, retour des visiteurs, appli installée ou non |
 | Base légale | Intérêt légitime, avec opposition sur l'appareil (Confidentialité › « Ne plus compter mes visites », clé `umami.disabled`) ; « Do Not Track » respecté. Appareils de l'équipe (admin, modération) jamais comptés (clé `umami.disabled` = `equipe` dès la connexion d'un tel compte) |
 | Personnes | Visiteurs de zeste-cocktail.fr, avec ou sans compte |
-| Données | Nom de l'écran (jamais d'identifiant de recette, de contenu ni de lien), langue, taille d'écran, navigateur, système, type d'appareil, pays déduit de l'IP, origine du site référent, appli installée ou navigateur. Pas de cookie ; IP non conservée ; identifiant de visiteur haché (IP, navigateur, sel renouvelé chaque mois). Rien n'est lié au compte (`audience.js`) |
+| Données | Nom de l'écran (« recette » ou « page/recette », jamais laquelle ; ni contenu ni lien), langue, taille d'écran, navigateur, système, type d'appareil, pays déduit de l'IP, origine du site référent, appli installée ou navigateur. Pas de cookie ; IP non conservée ; identifiant de visiteur haché (IP, navigateur, sel renouvelé chaque mois). Rien n'est lié au compte (`audience.js`) |
 | Destinataires | L'éditeur (tableau de bord Umami), totaux seulement |
 | Sous-traitant | Umami Cloud (Umami Software, Inc.), données stockées dans l'Union européenne |
 | Transferts hors UE | Société américaine : accès possible depuis les États-Unis, encadré par ses conditions (DPA) |
@@ -90,6 +90,9 @@ La page « Confidentialité » de l'appli (`renderPrivacy` dans `app.js`) dit la
 
 ## Une fois, hors du code
 
-- Accepter le DPA d'Umami (compte Umami Cloud) et vérifier que le site est bien dans la région UE.
-- Accepter le DPA de Supabase (tableau de bord, réglages de l'organisation, « Legal Documents » ; texte sur supabase.com/legal/dpa) et celui de Brevo (paramètres du compte), et garder la date ici.
+- Contrats de sous-traitance (DPA, article 28) : aucun à signer à part, ils sont acceptés avec les conditions à la création des comptes.
+  Supabase : https://supabase.com/legal/dpa (copie dans le tableau de bord, organisation › Legal Documents). Brevo : partie « Data Processing
+  Agreement » de https://www.brevo.com/fr/legal/termsofuse/. Umami : https://umami.is/umami-dpa.pdf. À garder : un PDF de chacun et la date de
+  création de chaque compte (à noter ici).
+- Vérifier que le site est bien dans la région UE d'Umami.
 - Relire ce registre à chaque nouveau traitement.

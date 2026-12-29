@@ -34,6 +34,7 @@ Navigateur (appli)                         Supabase (eu-west-1)
 | `communaute.js` | Publications pour tous, signalements, nom affiché, écran Modération, Conditions d'utilisation |
 | `tendances.js` | Rangées « Les plus aimés » et « Préparés en ce moment » |
 | `audience.js` | Mesure d'audience sans cookie (Umami Cloud, UE) |
+| `verres.js` | Dessins des verres en papier découpé (`Verres`) : version des listes et version de la fiche ouverte, garnitures, glace ; servent aussi aux pages de recettes |
 | `app.js` | Cœur de l'appli : état, stockage, catalogue en ligne, vues, formulaire, verrerie, partage, événements |
 | `sw.js` | Service worker : cache de l'appli (`VERSION`) et cache des photos (`photos-zeste`) |
 | `manifest.webmanifest` | Nom, icônes, couleurs et captures de l'appli installée |
@@ -71,7 +72,9 @@ sinon l'appli installée ne le trouve pas hors ligne.
   dans une feuille (`sheetState`).
 - Chaque écran et chaque fiche ouverte est une entrée de l'historique (`pushNav`, `replaceNav`) : le bouton « retour » du téléphone
   revient à l'écran précédent, et ne quitte l'appli que depuis l'accueil.
-- Liens partagés : `#/recette/<id>` (lu par `openLinked` dans `app.js`) et `#/party/<jeton>` (lien d'invitation, lu par `party.js`),
+- Liens partagés : `/recette/<id>/` pour une recette du catalogue (page construite au déploiement, voir [deploiement.md](deploiement.md) ;
+  `sw.js` la remplace par la fiche si l'appli est là), `#/recette/<id>` ailleurs et dans tous les liens d'avant la 1.0 (lu par `openLinked`
+  dans `app.js`, à garder), et `#/party/<jeton>` (lien d'invitation, lu par `party.js`),
   retirés de l'adresse aussitôt lus.
 - Les clics passent par un écouteur délégué (`data-act` sur les boutons), dans la partie « événements » d'`app.js`.
 

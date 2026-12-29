@@ -13,10 +13,13 @@
 --   5. Le retrait se demande avec un motif (community_remove_request) ; la modération accepte ou refuse.
 --   6. « Signaler » (community_report) : au 3e signalement de comptes différents, la recette est masquée en attendant la décision.
 --   7. À la suppression du compte, les recettes publiées restent, sans nom : « Création d'un ancien membre ». Les demandes partent.
+--   8. Accord facultatif « des bars peuvent servir ma création » : donné à la publication (community_submit, p_bars) ou depuis la fiche,
+--      et retiré à tout moment sans modération (community_bars). Jamais supposé ; il tombe avec le nom affiché ou le compte.
 -- Les signalements et les demandes traitées sont effacés au bout d'un an (pg_cron, community_gc).
 --
 -- Avertissements de l'Advisor voulus (0029, fonction security definer appelable avec un compte) : is_moderator(), community_submit(),
--- community_cancel(), community_remove_request(), community_report(), community_decide(), community_moderate(), community_reset_name().
+-- community_bars(), community_cancel(), community_remove_request(), community_report(), community_decide(), community_moderate(),
+-- community_reset_name().
 -- Elles vérifient elles-mêmes qui appelle ; aucune n'est appelable sans compte. Info 0008 voulue : public.moderators sans règle RLS
 -- (personne ne la lit par l'API ; seules les fonctions ci-dessus la consultent).
 
@@ -73,6 +76,9 @@ create table if not exists public.community_recipes (
   published_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- Accord facultatif de l'auteur pour que des bars servent la recette, et date à laquelle il a été donné.
+alter table public.community_recipes add column if not exists bars boolean not null default false;
+alter table public.community_recipes add column if not exists bars_at timestamptz;
 create index if not exists community_recipes_author_idx on public.community_recipes (author);
 alter table public.community_recipes enable row level security;
 drop policy if exists "communauté : lecture publique" on public.community_recipes;
@@ -89,7 +95,10 @@ create or replace function public.community_name_sync() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if new.public_name is distinct from old.public_name then
-    update public.community_recipes set author_name = new.public_name, updated_at = now() where author = new.id;
+    -- Sans nom affiché, plus personne à citer : l'accord pour les bars tombe.
+    update public.community_recipes set author_name = new.public_name, updated_at = now(),
+        bars = bars and new.public_name is not null, bars_at = case when new.public_name is not null then bars_at end
+      where author = new.id;
   end if;
   return new;
 end $$;
@@ -100,7 +109,9 @@ create trigger community_name_sync after update of public_name on public.profile
 create or replace function public.community_orphan() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  if new.author is null then new.author_name := null; new.updated_at := now(); end if;
+  if new.author is null then
+    new.author_name := null; new.bars := false; new.bars_at := null; new.updated_at := now();
+  end if;
   return new;
 end $$;
 revoke all on function public.community_orphan() from public, anon, authenticated;
@@ -132,6 +143,7 @@ create table if not exists public.community_requests (
   decided_by uuid references auth.users on delete set null
 );
 alter table public.community_requests add column if not exists author_name text;
+alter table public.community_requests add column if not exists bars boolean; -- accord pour les bars demandé ; vide : pas de changement
 create index if not exists community_requests_author_idx on public.community_requests (author);
 create index if not exists community_requests_pending_idx on public.community_requests (created_at) where state = 'pending';
 create index if not exists community_requests_recipe_idx on public.community_requests (recipe_id);
@@ -178,7 +190,10 @@ $$;
 revoke all on function public.community_data_ok(jsonb, uuid) from public, anon, authenticated;
 
 -- Publier (p_recipe vide) ou modifier une recette publiée, ou corriger une demande. Remplace une demande en attente pour la même recette.
-create or replace function public.community_submit(p_data jsonb, p_consent boolean, p_recipe text default null)
+-- p_bars : accord pour les bars ; vide, il reste comme il est (les appareils pas encore à jour n'envoient que trois paramètres).
+-- L'ancienne version est supprimée : avec les deux, l'API ne saurait pas laquelle appeler.
+drop function if exists public.community_submit(jsonb, boolean, text);
+create or replace function public.community_submit(p_data jsonb, p_consent boolean, p_recipe text default null, p_bars boolean default null)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid(); rid text := p_recipe; k text; req bigint;
@@ -196,17 +211,34 @@ begin
   else
     raise exception 'recette introuvable';
   end if;
-  update public.community_requests set data = p_data, consent_at = now(), created_at = now(),
+  update public.community_requests set data = p_data, consent_at = now(), created_at = now(), bars = coalesce(p_bars, bars),
       author_name = (select public_name from public.profiles where id = uid)
     where author = uid and recipe_id = rid and state = 'pending' and kind in ('publish', 'update') returning id into req;
   if req is null then
     if (select count(*) from public.community_requests where author = uid and state = 'pending') >= 5 then
       raise exception 'trop de demandes en attente';
     end if;
-    insert into public.community_requests (author, recipe_id, kind, data, consent_at, author_name)
-      values (uid, rid, k, p_data, now(), (select public_name from public.profiles where id = uid)) returning id into req;
+    insert into public.community_requests (author, recipe_id, kind, data, consent_at, author_name, bars)
+      values (uid, rid, k, p_data, now(), (select public_name from public.profiles where id = uid), p_bars) returning id into req;
   end if;
   return jsonb_build_object('id', req, 'recipe', rid, 'kind', k);
+end $$;
+
+-- Donner ou retirer l'accord pour les bars sur sa recette publiée : tout de suite, sans modération. updated_at ne change pas,
+-- les appareils n'ont rien à relire. Une modification en attente qui portait un choix est alignée : la valider ne le défait pas.
+create or replace function public.community_bars(p_recipe text, p_ok boolean) returns boolean
+language plpgsql volatile security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); nm text;
+begin
+  if uid is null then raise exception 'non connecté'; end if;
+  if p_ok is null then raise exception 'choix requis'; end if;
+  select author_name into nm from public.community_recipes where id = p_recipe and author = uid for update;
+  if not found then raise exception 'recette introuvable'; end if;
+  if p_ok and nm is null then raise exception 'nom affiché requis'; end if;
+  update public.community_recipes set bars = p_ok, bars_at = case when p_ok then coalesce(bars_at, now()) end where id = p_recipe;
+  update public.community_requests set bars = p_ok
+    where recipe_id = p_recipe and author = uid and state = 'pending' and kind in ('publish', 'update') and bars is not null;
+  return p_ok;
 end $$;
 
 -- Annuler sa propre demande en attente.
@@ -277,8 +309,13 @@ begin
         raise exception 'photo à copier dans l''espace public';
       end if;
       select public_name into nm from public.profiles where id = r.author;
-      insert into public.community_recipes (id, author, author_name, data) values (r.recipe_id, r.author, nm, d)
-        on conflict (id) do update set data = excluded.data, author_name = excluded.author_name, updated_at = now();
+      -- Accord pour les bars : celui de la demande, sinon celui déjà en place ; jamais sans nom à citer.
+      insert into public.community_recipes as c (id, author, author_name, data, bars, bars_at)
+        values (r.recipe_id, r.author, nm, d, coalesce(r.bars, false) and nm is not null,
+          case when r.bars and nm is not null then now() end)
+        on conflict (id) do update set data = excluded.data, author_name = excluded.author_name, updated_at = now(),
+          bars = coalesce(r.bars, c.bars) and nm is not null,
+          bars_at = case when coalesce(r.bars, c.bars) and nm is not null then coalesce(c.bars_at, now()) end;
     end if;
   end if;
   update public.community_requests set state = case p_decision when 'accept' then 'accepted' when 'changes' then 'changes' else 'refused' end,
@@ -316,7 +353,7 @@ end $$;
 do $$
 declare f text;
 begin
-  foreach f in array array['community_submit(jsonb, boolean, text)', 'community_cancel(bigint)', 'community_remove_request(text, text)',
+  foreach f in array array['community_submit(jsonb, boolean, text, boolean)', 'community_bars(text, boolean)', 'community_cancel(bigint)', 'community_remove_request(text, text)',
     'community_report(text, text, text)', 'community_decide(bigint, text, text, text, text)', 'community_moderate(text, text)', 'community_reset_name(uuid)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);

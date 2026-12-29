@@ -1,8 +1,8 @@
 /* Zeste : fonctionnement hors ligne.
    Changer VERSION à chaque mise en ligne : les appareils proposent alors la mise à jour. */
-const VERSION = 'zeste-0.74.0';
+const VERSION = 'zeste-1.0.0';
 const ASSETS = [
-  './', 'index.html', 'app.css', 'app.js', 'compte.js', 'qr.js', 'party.js', 'fiche.js', 'proches.js', 'prepa.js', 'gaspi.js', 'glace.js', 'carnet.js', 'accueil.js', 'communaute.js', 'tendances.js', 'audience.js', 'data.js', 'infos.js', 'manifest.webmanifest',
+  './', 'index.html', 'app.css', 'verres.js', 'app.js', 'compte.js', 'qr.js', 'party.js', 'fiche.js', 'proches.js', 'prepa.js', 'gaspi.js', 'glace.js', 'carnet.js', 'accueil.js', 'communaute.js', 'tendances.js', 'audience.js', 'data.js', 'infos.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
   "fonts/big-shoulders-display-latin-700-normal.woff2",  "fonts/big-shoulders-display-latin-800-normal.woff2",  "fonts/karla-latin-400-normal.woff2",  "fonts/karla-latin-500-normal.woff2",  "fonts/karla-latin-600-normal.woff2",  "fonts/karla-latin-700-normal.woff2",  "fonts/spline-sans-mono-latin-400-normal.woff2",  "fonts/spline-sans-mono-latin-500-normal.woff2",  "fonts/pridi-latin-600-lettres.woff2"
 ];
@@ -47,6 +47,15 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;
+  /* Pages de recettes (scripts/pages/) : faites pour les moteurs de recherche et les liens partagés. Sur un appareil qui a déjà l'appli,
+     un lien de recette ouvre la fiche dans l'appli, même hors ligne. Ces pages ne sont jamais mises en cache. */
+  const page = /^\/recette(s?)(?:\/([a-z0-9-]+))?(?:\/|$)/.exec(url.pathname);
+  if (page) {
+    if (req.mode !== 'navigate') return;
+    if (!page[1] && page[2]) e.respondWith(Response.redirect('/#/recette/' + page[2]));
+    else e.respondWith(fetch(req).catch(() => Response.redirect('/')));
+    return;
+  }
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
       if (res.ok && res.type === 'basic') {

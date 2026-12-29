@@ -13,7 +13,7 @@ Elle ne contient aucun secret (clés, mots de passe) : ceux-ci restent dans les 
 ## Fonctionnement
 
 - [Données de l'appli](donnees.md) : appareil neuf, catalogue en ligne, « Ma version », Ma verrerie, mode admin.
-- [Photos](photos.md) : recadrage, format en croix, licences, préparation de la 1.0.
+- [Photos](photos.md) : recadrage, format en croix, licences, photos à vérifier.
 - [Base Supabase](supabase.md) : scripts dans l'ordre, règles de sécurité, tâches planifiées, gestes d'administration.
 - [Comptes](comptes.md) : connexion, synchronisation, suppression du compte, mise en route d'Auth, comptes inactifs.
 - [Zeste party](party.md) : hôte, invités, vitrine, limites, fiche de la soirée.

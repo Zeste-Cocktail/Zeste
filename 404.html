@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page introuvable | Zeste Cocktail</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<!-- Recette pas encore dans les pages construites (ajoutée depuis la dernière nuit, ou publiée par un membre) : l'appli la connaît. -->
+<script>var m = /^\/recette\/([a-z0-9-]+)\/?$/.exec(location.pathname); if (m) location.replace('/#/recette/' + m[1]);</script>
+<style>
+@font-face{font-family:Karla;src:url(/fonts/karla-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Big Shoulders Display';font-weight:800;src:url(/fonts/big-shoulders-display-latin-800-normal.woff2) format('woff2')}
+body{margin:0;min-height:100vh;display:grid;place-content:center;gap:12px;padding:24px;background:#F4F2F3;color:#1C171A;font:400 17px/1.5 Karla,system-ui,sans-serif}
+h1{margin:0;font:800 48px/1 'Big Shoulders Display','Arial Narrow',sans-serif;text-transform:uppercase}
+p{margin:0}
+a{color:#8A2F6E;font-weight:600}
+@media (prefers-color-scheme:dark){body{background:#131113;color:#EEE9EC}a{color:#E08BC4}}
+</style>
+</head>
+<body>
+<h1>Page introuvable</h1>
+<p>Cette adresse ne mène à rien, ou plus à rien.</p>
+<p><a href="/recettes/">Toutes les recettes</a> · <a href="/">Ouvrir Zeste</a></p>
+</body>
+</html>

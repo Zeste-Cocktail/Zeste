@@ -88,7 +88,8 @@ ok(L[0].sub === '4,8 ★ · 60 notes' && L[9].sub === '3,9 ★ · 24 notes', 'no
 ok(M.length === 9 && M[0].id === IDS[3] && M[0].sub === '30 membres ce mois-ci', '« Préparés en ce moment » : 9 recettes, membres ce mois-ci (' + (M[0] || {}).sub + ')');
 ok(!/Bientôt\s: les recettes les plus aimées/.test(t), 'rangées affichées : plus de « Bientôt »');
 ok(await anon.evaluate(() => { const h = [...document.querySelectorAll('#view .hsec h2')].map(e => e.textContent); const i = h.indexOf('Les plus aimés'); return i >= 0 && i < h.indexOf('Sans alcool') && (h.indexOf('Pour vous') < 0 || i < h.indexOf('Pour vous')); }), 'rangées au-dessus de « Pour vous » et « Sans alcool »');
-ok(!/\btu\b|\bton\b|\btes\b/i.test(t), 'accueil : pas de tutoiement');
+const TU = /(?<!\p{L})(tu|ton|tes)(?!\p{L})/iu.exec(t); // \b coupe après une lettre accentuée (« fêtes »)
+ok(!TU, 'accueil : pas de tutoiement' + (TU ? ` (${t.slice(Math.max(0, TU.index - 40), TU.index + 40)})` : ''));
 await anon.$eval('.hrow[data-row="Les plus aimés"]', e => { e.closest('.hsec').scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }); await shot(anon, '1-accueil');
 await click(anon, `.hrow[data-row="Les plus aimés"] .hcard[data-id="${IDS[0]}"]`);
 await anon.waitForSelector('#sheet:not([hidden])');

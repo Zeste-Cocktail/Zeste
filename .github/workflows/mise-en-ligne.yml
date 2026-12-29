@@ -1,11 +1,14 @@
 # Zeste : mise en ligne sur GitHub Pages (https://zeste-cocktail.fr) à chaque poussée sur main.
-# Le site publié est une copie construite par scripts/construire-site.sh : JavaScript et CSS minifiés, sans carte source.
+# Le site publié est une copie construite par scripts/construire-site.sh : JavaScript et CSS minifiés, sans carte source,
+# et une page par recette du catalogue (scripts/pages/generer.mjs), refaite chaque nuit.
 # Les fichiers du dépôt restent lisibles et ne sont jamais modifiés par ce workflow.
 # Réglage nécessaire une fois : Settings › Pages › Build and deployment › Source : « GitHub Actions ».
 name: Mise en ligne
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '43 3 * * *'    # chaque nuit : les pages de recettes suivent le catalogue en ligne (recettes ajoutées ou corrigées)
   workflow_dispatch: {}     # bouton « Run workflow » pour remettre le site en ligne à la demande
 permissions:
   contents: read
@@ -22,6 +25,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Construction du site minifié
         run: scripts/construire-site.sh _site
+        env:
+          # La nuit, sans réponse de la base, mieux vaut garder le site en place que le refaire avec le catalogue du dépôt.
+          CATALOGUE_EN_LIGNE: ${{ github.event_name == 'schedule' && 'oui' || '' }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

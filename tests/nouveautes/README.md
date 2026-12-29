@@ -61,17 +61,15 @@ BY-ND, BY-NC…, CC0, Unsplash ; rien pour une licence inconnue) et page « Ment
 PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/credits.mjs
 ```
 
-`donnees-neuves.mjs` (Supabase imité par des routes Playwright : `is_admin`, liste, dépôt et lecture de l'espace `photos-revue`) :
+`donnees-neuves.mjs` (Supabase imité par des routes Playwright : `is_admin`, liste et lecture de l'espace `photos-revue`) :
 
 - Appareil neuf : bar, listes, étoiles et avis vides, catalogue complet, plus de drapeau `example`, bandeau « Le bar est vide » et
   « Remplir le bar », appareil reconnu comme intact (il prend les données du compte à la connexion).
 - Mise à jour : ancien jeu d'essai intact retiré (créations et verrerie gardées) ; une bouteille, une étoile, un avis ou une liste changés,
   ou le bandeau déjà fermé : tout est gardé. Une sauvegarde de l'ancien exemple restaurée reste telle quelle.
 - « Tout effacer » : confirmation, tout effacé (créations, verrerie comprises), gardé après rechargement.
-- Photos à l'abri : les photos à vérifier repérées, copiées une seule fois et à l'identique, état « Les N photos sont à l'abri »,
-  second clic sans envoi ; espace absent (SQL non lancé) : message clair ; compte ordinaire : rien. Version 1.0 imitée
-  (`PUBLIC_RELEASE` à `true`) : verre dessiné sans compte ou avec un compte ordinaire, photo privée affichée en mode admin (blob:, jamais
-  enregistrée) avec sa mention.
+- Photos à vérifier (version 1.0) : les 24 connues du catalogue, plus dans le dépôt ; verre dessiné sans compte ou avec un compte
+  ordinaire (aucune lecture de l'espace privé), photo privée affichée en mode admin (blob:, jamais enregistrée) avec sa mention.
 
 ```sh
 PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/donnees-neuves.mjs
@@ -122,4 +120,22 @@ notes et couleurs passent toujours. Un nouveau champ affiché s'ajoute à l'éta
 
 ```sh
 PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/champs-pieges.mjs
+```
+
+`pages-recettes.mjs` : pages de recettes, liens partagés et hors ligne, sur le site construit et servi à l'adresse `https://zeste-cocktail.fr`
+(nom redirigé vers le test, certificat provisoire : `openssl` nécessaire). Chaque page est comparée à la fiche de l'appli ; titres et
+descriptions uniques, liens et images présents, données schema.org, 404, anciens liens « #/recette/… », service worker, adresse sur la
+fiche image, lien de party.
+
+```sh
+CATALOGUE=<dossier des tables en JSON> scripts/construire-site.sh /tmp/site
+SITE=/tmp/site CATALOGUE=<même dossier> PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/pages-recettes.mjs
+```
+
+`verres.mjs` (dessins de `verres.js`) : toutes les combinaisons de verre, garniture, bord et glace donnent un SVG valide ; glaçons jamais l'un
+dans l'autre ; un seul gros glaçon dans un old fashioned, sauf glace pilée ou petits glaçons ; mousse, crème et bulles d'après les ingrédients ;
+grand rond sur la fiche ouverte seulement ; valeurs hostiles ; aperçu du formulaire.
+
+```sh
+PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/verres.mjs
 ```

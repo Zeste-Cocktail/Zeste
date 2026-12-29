@@ -32,14 +32,12 @@ Les photos du dossier `photos/` ont chacune un statut dans `PHOTO_STATUS` (`data
 - `'test'` : pour les essais seulement (droits réservés, banque d'images payante…).
 - Absente de la liste : non vérifiée, traitée comme non utilisable en version publique.
 
-Pendant le développement (`PUBLIC_RELEASE = false`), toutes les photos s'affichent, avec un rappel sur les fiches dont la licence n'est pas validée. L'onglet **Données** liste les photos « à vérifier » et « pour les essais seulement ».
+Depuis la 1.0, `PUBLIC_RELEASE` vaut `true` : seules les photos `'ok'` s'affichent, les autres reviennent à l'illustration du verre, y compris sur les appareils qui avaient déjà l'appli. Le statut du catalogue en ligne fait foi ; `PHOTO_STATUS` n'est que la copie de secours.
 
-Pour la mise en ligne publique (1.0) :
+Les fichiers des photos non validées ne sont pas dans `photos/` : le filtre les masque dans l'appli, mais un fichier publié reste téléchargeable à son adresse. Ils restent dans l'historique git du dépôt. Leurs lignes sont gardées dans `PHOTOS` : elles disent au mode admin quelles photos lire dans l'espace privé `photos-revue` (`supabase/photos-revue.sql`), où elles ont été copiées avant la 1.0.
 
-1. Valider ou retirer chaque photo non vérifiée.
-2. Passer `PUBLIC_RELEASE` à `true` et augmenter `DATA_VERSION` dans `data.js`. Seules les photos `'ok'` sont alors affichées ; les autres reviennent à l'illustration du verre, y compris sur les appareils qui ont déjà l'appli.
-3. Retirer du dépôt les fichiers des photos non validées (`photos/…`) : le filtre les masque dans l'appli, mais tant que les fichiers sont publiés sur GitHub Pages, quelqu'un peut les télécharger à leur adresse. Garder leurs lignes dans `PHOTOS` : elles disent au mode admin quelles photos lire dans l'espace privé.
+Le mode admin lit ces photos avec le jeton du compte et les affiche, gardées en mémoire le temps de la session (adresses `blob:`, jamais enregistrées), avec la mention « Photo à vérifier, visible en mode admin seulement ». Un compte ordinaire ne les demande jamais.
 
-Avant l'étape 3, mettre ces photos à l'abri : lancer `supabase/photos-revue.sql`, puis, en mode admin, Données › Photos avant la 1.0 › « Copier les photos dans l'espace privé » (une photo déjà copiée ne l'est pas deux fois). Une fois `PUBLIC_RELEASE` à `true`, le mode admin les lit dans cet espace avec le jeton du compte et les affiche, gardées en mémoire le temps de la session (adresses `blob:`, jamais enregistrées), avec la mention « Photo à vérifier, visible en mode admin seulement ». Un compte ordinaire ne les demande jamais.
+Avant de valider en ligne une photo dont l'adresse commence par `photos/`, vérifier que son fichier est bien dans le dépôt : sinon, l'image serait cassée. Une photo envoyée en mode admin va dans l'espace `photos` de Supabase et n'a pas ce problème.
 
 La page **Mentions légales** (Données › À propos, ou lien en bas de chaque écran) donne l'éditeur (`EDITOR` dans `app.js`) et l'hébergeur, les sources des recettes, les crédits des photos, les durées de conservation, les polices et la mention « L'abus d'alcool est dangereux pour la santé. À consommer avec modération. ».

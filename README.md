@@ -1,4 +1,4 @@
-# Zeste Cocktails
+# Zeste Cocktail
 
 Un carnet de cocktails : un catalogue de classiques, ses propres créations avec photo, son bar, et ce qu'il permet de préparer.
 

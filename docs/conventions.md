@@ -11,8 +11,8 @@ de l'appli, aux e-mails et aux scripts SQL.
 - `VERSION` dans `sw.js` (ex. `zeste-0.72.4`), qui déclenche la mise à jour des appareils. Sans ce changement, les appareils
   gardent l'ancienne version en cache.
 
-Les deux numéros sont identiques. Versions 0.x pendant le développement : le dernier chiffre pour une correction, celui du milieu
-pour une nouveauté ; la 1.0 sera la première mise en ligne publique.
+Les deux numéros sont identiques. La 1.0.0 est la première version publique (les 0.x datent du développement). Ensuite,
+le dernier chiffre change pour une correction (1.0.x), celui du milieu pour une nouveauté (1.x.0).
 
 `DATA_VERSION` (`data.js`) n'augmente que si le catalogue de secours change (recettes, ingrédients, collections, `PUBLIC_RELEASE`) :
 les appareils récupèrent alors les nouveautés sans toucher aux recettes que l'utilisateur a modifiées.
@@ -26,6 +26,8 @@ Un nouveau fichier JavaScript se déclare dans `index.html` (avant `app.js`) et 
 - **« Zeste » s'écrit toujours avec un Z majuscule**, y compris le zeste d'agrume (« Exprimer un Zeste de citron »).
   Les textes du catalogue sont corrigés à l'affichage par `zZ()` (`app.js`) sans toucher aux données ; « zester » et « zesteur »
   restent en minuscule. Dans un nouveau texte, écrire « Zeste » directement.
+- **Nom public : « Zeste Cocktail »** (onglet, manifeste, aperçu des liens, images et textes partagés, éditeur des pages légales).
+  Dans l'appli et sous l'icône, le nom court « Zeste » suffit.
 - Le rôle de modération s'appelle « modérateur » (jamais d'abréviation).
 - Français soigné : espaces avant `:` `;` `?` `!` (ordinaires dans le code, rendues insécables à l'affichage par `hardSpaces()` dans `app.js`), guillemets « », apostrophe droite `'` dans le code, nombres décimaux avec une virgule (`fr()`).
 - Chaque écran porte la mention « L'abus d'alcool est dangereux pour la santé. À consommer avec modération. » (`legalHTML()`).

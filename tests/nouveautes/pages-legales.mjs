@@ -43,6 +43,7 @@ ok(/Supabase, Inc\., serveurs en Irlande \(Union européenne\)/.test(t), 'héber
 ok(/s'adresse aux personnes majeures/.test(t) && /ne vend pas d'alcool/.test(t), 'public majeur, pas de vente');
 ok(/L'abus d'alcool est dangereux pour la santé/.test(t) && !(await p.locator('#view .legal').count()), 'mention de santé en tête, pas de bas de page en double');
 ok(['Recettes', 'Photos', 'Polices'].every(h => t.includes(h)) && /Durées de conservation|conservation/i.test(t), 'recettes, photos, durées, polices gardées');
+ok(/pu être recadrées/.test(t) && /Zeste Cocktail \(« Zeste » dans l'appli\) est édité par/.test(t.replace(/\s/g, ' ')), 'recadrage des photos libres signalé, nom public dans l\'éditeur');
 ok(!/Avec un compte|Zeste party/.test(t), 'la confidentialité n\'est plus mélangée aux mentions');
 ok(await p.evaluate(() => document.querySelector('[data-act="view"][data-v="data"].on') !== null), 'onglet Données marqué actif');
 await p.screenshot({ path: OUT + '/mentions-haut.png', fullPage: false });
@@ -111,6 +112,7 @@ ok(!d.errors.length, 'pas d\'erreur JS (sombre) ' + d.errors.join(' | '));
 // ---------- Aperçu des liens et manifeste ----------
 const meta = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('meta[property^="og:"], meta[name^="twitter:"]')].map(m => [m.getAttribute('property') || m.name, m.content])));
 ok(meta['og:title'] && meta['og:description'] && meta['og:url'] === 'https://zeste-cocktail.fr/' && meta['og:image'] === 'https://zeste-cocktail.fr/icons/og.png' && meta['twitter:card'] === 'summary_large_image', 'balises Open Graph');
+ok(meta['og:site_name'] === 'Zeste Cocktail' && /^Zeste Cocktail\b/.test(meta['og:title']) && await p.title() === 'Zeste Cocktail' && JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8')).name === 'Zeste Cocktail', 'nom public « Zeste Cocktail » : onglet, aperçu, manifeste');
 const png = fs.readFileSync(path.join(ROOT, 'icons/og.png'));
 ok(png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630 && meta['og:image:width'] === '1200' && meta['og:image:height'] === '630', 'image d\'aperçu 1200 × 630');
 const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8')), shots = man.screenshots || [];
