@@ -15,6 +15,8 @@
     l'appareil bloquent la publication (inconnus des autres). La photo part d'abord dans l'espace du compte (synchronisation).
     La création garde `pubId` (identifiant publié) et `pubSig` (empreinte de ce qui est parti, pour proposer « Envoyer la modification »).
     Sa copie publiée n'entre pas dans son propre catalogue (pas de doublon). États sur la fiche et dans Données › Mes publications.
+  - Accord facultatif pour les bars : case sous la certification (jamais cochée d'avance, la publication n'en dépend pas), puis sur la
+    fiche de la recette publiée, où il se donne ou se retire sans modération. La file de modération le signale.
   - Nom affiché : Données › Compte (`cmNameHTML`), proposé aussi comme prénom de party (le prénom de party ne change pas le nom affiché).
   - Modération (`renderMod`, Données › Modération, réservé aux modérateurs) : file « À valider » avec l'aperçu de la fiche, motif et réponse
     à l'auteur ; signalements groupés par recette (réafficher, masquer, classer, retirer) ; nom choquant remis à zéro. À la validation, l'appli
@@ -26,7 +28,9 @@
   `profiles.verified` (badge, plus tard) n'est modifiable que par l'éditeur : le compte n'a le droit de modifier que `display_name`,
   `privacy`, `public_name`, `trends` et `updated_at` (droits par colonne, posés aussi par `comptes.sql` et `securite.sql`).
 - Parcours, tout par fonctions `security definer` appelables avec un compte seulement :
-  - `community_submit(data, consent, recipe)` : demande de publication ou de modification, avec la certification et la licence
+  - `community_bars(recipe, ok)` : l'auteur donne ou retire l'accord pour les bars sur sa recette publiée ; une modification en attente
+    qui portait un choix est alignée. `updated_at` ne change pas.
+  - `community_submit(data, consent, recipe, bars)` (`bars` facultatif : vide, l'accord reste comme il est) : demande de publication ou de modification, avec la certification et la licence
     accordée à Zeste (`consent_at`). 5 demandes en attente par compte, 300 Ko par recette, photo de son propre dossier `user-photos`.
     Une nouvelle demande pour la même recette remplace celle en attente ; une modification laisse la version validée en ligne.
   - `community_cancel(id)` ; `community_remove_request(recipe, motif)` : le retrait se demande avec un motif (10 caractères au moins).
@@ -34,6 +38,11 @@
     dans `photos/communaute/<id>.<ext>` (espace public). `community_moderate(recipe, hide | show | close | remove)`,
     `community_reset_name(user)` (nom affiché inapproprié).
   - `community_report(recipe, motif, note)` : 20 par jour et par compte ; au 3ᵉ signalement ouvert de comptes différents, la recette est masquée.
+- Accord pour les bars : `community_recipes.bars` et `bars_at` (date de l'accord), `community_requests.bars` (choix demandé). Faux par
+  défaut ; il tombe quand le nom affiché disparaît (remise à zéro ou compte supprimé), la recette n'ayant plus de nom à citer. Comme le reste
+  de la ligne, il est lisible par l'API. Pour lister les recettes proposables à des bars :
+  `select id, author_name, data ->> 'name' from public.community_recipes where bars and not hidden;`
+  `communaute.sql` est à relancer avant la mise en ligne de l'appli qui en a besoin.
 - `community_recipes` : lisible par tous (y compris sans compte) sauf masquée ; l'auteur et la modération voient aussi les masquées.
   `author_name` suit le nom affiché (déclencheur) ; à la suppression du compte, la recette reste avec `author` et `author_name` vides
   (« Création d'un ancien membre ») et les demandes partent.

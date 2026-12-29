@@ -9,6 +9,8 @@
    - Créateur : « Publier pour tous » sur une création perso (fiche), avec la certification et la licence accordée à Zeste. La création
      garde l'identifiant de sa publication (pubId, synchronisé avec le compte) et l'empreinte de ce qui a été envoyé (pubSig) ; l'état
      (en attente, correction demandée, refusée, publiée) se lit dans ses demandes (community_requests, lisibles par leur auteur).
+     Accord facultatif « des bars peuvent servir cette recette » : case à la publication (jamais cochée d'avance), puis sur la fiche
+     de la recette publiée, où il se donne et se retire sans modération (community_bars).
      L'auteur ne voit pas de doublon : la copie publiée n'entre pas dans son catalogue, sa création reste la référence.
    - Modération (modérateurs et admin, is_moderator()) : écran Modération (Données), file « À valider » et signalements. La photo
      d'une recette validée est copiée par l'appli du modérateur dans l'espace public « photos », dossier communaute/.
@@ -132,6 +134,8 @@ function cmMsg(e) {
   if (/déjà signalée/.test(m)) return 'Recette déjà signalée depuis ce compte.';
   if (/trop de signalements/.test(m)) return "20 signalements par jour au plus : réessayer demain, ou écrire à " + ZESTE_CONTACT + '.';
   if (/motif requis/.test(m)) return 'Indiquer un motif (10 caractères au moins).';
+  if (/choix requis/.test(m)) return "Cocher ou décocher la case de l'accord pour les bars.";
+  if (/community_bars/.test(m)) return "Accord pour les bars pas encore disponible : réessayer plus tard.";
   if (/déjà en cours/.test(m)) return 'Une demande de retrait est déjà en cours.';
   if (/introuvable/.test(m)) return "Recette introuvable : elle a peut-être été retirée entre-temps.";
   if (/public_name/.test(m)) return 'Nom affiché refusé : 2 à 30 caractères, sans mot réservé.';
@@ -158,19 +162,25 @@ async function cmSaveName(v) {
   CM.name = rows[0].public_name || '';
   return true;
 }
+/* Lecture avec la colonne bars (accord pour les bars) : tant que communaute.sql n'est pas relancé, elle n'existe pas et la demande
+   échoue. Relue alors sans elle, pour que le reste de l'état s'affiche. */
+function cmGetBars(table, cols, filter) {
+  const get = c => accFetch(`rest/v1/${table}?select=${c}&${filter}`).then(r => r.json());
+  return get(cols + ',bars').catch(() => get(cols));
+}
 /* Ses demandes et ses recettes publiées (seulement s'il a déjà proposé une recette). */
 async function cmMineLoad() {
   const uid = ACC.s.uid;
   if (!realS().recipes.some(r => r.pubId)) { CM.mine = []; CM.own = {}; return; }
   const [mine, own] = await Promise.all([
-    accFetch(`rest/v1/community_requests?select=id,recipe_id,kind,state,code,answer,created_at,decided_at&author=eq.${uid}&order=created_at.desc&limit=200`).then(r => r.json()),
-    accFetch(`rest/v1/community_recipes?select=id,hidden,published_at&author=eq.${uid}`).then(r => r.json())]);
+    cmGetBars('community_requests', 'id,recipe_id,kind,state,code,answer,created_at,decided_at', `author=eq.${uid}&order=created_at.desc&limit=200`),
+    cmGetBars('community_recipes', 'id,hidden,published_at', `author=eq.${uid}`)]);
   CM.mine = mine; CM.own = Object.fromEntries(own.map(x => [x.id, x]));
 }
 /* File de la modération : demandes en attente, signalements ouverts, recettes concernées et masquées (y compris celles que le catalogue ne montre plus). */
 async function cmModLoad() {
   const [queue, reports] = await Promise.all([
-    accFetch('rest/v1/community_requests?select=id,author,author_name,recipe_id,kind,data,note,created_at&state=eq.pending&order=created_at.asc&limit=100').then(r => r.json()),
+    cmGetBars('community_requests', 'id,author,author_name,recipe_id,kind,data,note,created_at', 'state=eq.pending&order=created_at.asc&limit=100'),
     accFetch('rest/v1/community_reports?select=id,recipe_id,reason,note,created_at&state=eq.open&order=created_at.desc&limit=500').then(r => r.json())]);
   const ids = [...new Set([...reports.map(x => x.recipe_id), ...queue.filter(q => q.kind !== 'publish').map(q => q.recipe_id)])].filter(x => CM_ID.test(x));
   const recs = await (await accFetch(`rest/v1/community_recipes?select=id,author,author_name,data,hidden,published_at&or=(hidden.is.true${ids.length ? `,id.in.(${ids.join(',')})` : ''})`)).json();
@@ -255,6 +265,15 @@ function cmState(r) {
 }
 const cmAnswer = q => `${q.code ? esc(CM_CODES[q.code] || q.code) : ''}${q.answer ? `${q.code ? ' : ' : ''}« ${esc(q.answer)} »` : ''}`;
 const cmErrHTML = '<p class="err" id="cm-err" hidden></p>';
+const CM_BARS = 'Facultatif : des bars peuvent servir cette recette et l\'afficher à leur carte, signée de mon nom affiché, sans rémunération.';
+/* Case de l'accord dans le formulaire, seulement avant publication (ensuite, le réglage est sur la fiche). Jamais cochée d'avance :
+   seul un choix déjà envoyé (demande en attente ou à corriger) est repris. */
+function cmBarsField(r) {
+  if (r.pubId && (!CM.loadedAt || CM.own[r.pubId])) return '';
+  const s = r.pubId ? cmState(r) : {}, q = s.pend || (s.last && s.last.state === 'changes' ? s.last : null);
+  return `<label class="chk-line cm-ok" for="cm-bars"><input type="checkbox" id="cm-bars"${q && q.bars === true ? ' checked' : ''}> <span>${CM_BARS}</span></label>
+    <p class="hint">L'accord se donne ou se retire à tout moment depuis cette fiche, une fois la recette publiée.</p>`;
+}
 function cmErr(m) { const e = $('#cm-err'); if (e) { e.textContent = m; e.hidden = !m; } }
 const cmBtn = (act, id, label, cls) => `<button type="button" class="btn small${cls ? ' ' + cls : ''}" data-act="${act}" data-id="${esc(id)}">${label}</button>`;
 function cmPubForm(r) {
@@ -267,6 +286,7 @@ function cmPubForm(r) {
   return `<p>Ce qui part : la recette telle qu'affichée ici (ingrédients, étapes, notes, profil de goût, styles)${r.photo ? ', sa photo' : ''} et le nom affiché. Ni les étoiles, ni l'avis, ni l'adresse e-mail.</p>
     ${name}
     <label class="chk-line cm-ok" for="cm-ok"><input type="checkbox" id="cm-ok"> <span>Cette recette${r.photo ? ' et sa photo sont' : ' est'} de moi, ou j'ai le droit de ${r.photo ? 'les' : 'la'} partager.${r.photo ? " La photo n'est pas générée par, ou en partie par, une IA autre que pour un travail de retouche." : ''} J'accorde à Zeste une licence gratuite, non exclusive et sans limite de durée pour ${r.photo ? 'les' : 'la'} publier dans l'appli.</span></label>
+    ${cmBarsField(r)}
     ${r.photo ? '<p class="hint" id="cm-photo-style">La photo peut être refusée si elle ne va pas avec le style des photos de Zeste, même si elle respecte les autres règles. La recette peut alors être proposée de nouveau sans photo, ou avec une autre.</p>' : ''}
     <p class="hint">La modération de Zeste relit chaque recette avant qu'elle soit visible de tous. Une fois publiée, elle reste en ligne, même après la suppression du compte (sans le nom) ; son retrait se demande avec un motif. <button type="button" class="linkish" data-act="view" data-v="terms">Conditions d'utilisation</button></p>
     ${cmErrHTML}
@@ -282,6 +302,8 @@ function cmOwnHTML(r) {
   if (s.pub) {
     out.push(`<p>Publiée pour tous${s.pub.published_at ? ' depuis le ' + cmFmtDate(s.pub.published_at) : ''}${CM.name ? ` : « Création de <b>${esc(CM.name)}</b> »` : ''}.</p>`);
     if (s.pub.hidden) out.push('<p class="warn">Masquée après des signalements, en attente de la décision de la modération.</p>');
+    // bars absent : base pas encore à jour, rien à régler.
+    if (typeof s.pub.bars === 'boolean') out.push(`<label class="chk-line cm-ok" for="cm-bars-on"><input type="checkbox" id="cm-bars-on" data-act="cm-bars" data-id="${esc(r.id)}"${s.pub.bars ? ' checked' : ''}> <span>${CM_BARS}</span></label>`);
     if (s.pend) out.push(`<p class="hint">Modification envoyée le ${cmFmtDate(s.pend.created_at)}, en attente de validation : la version publiée reste en ligne en attendant.</p><div class="row-btns">${cmBtn('cm-cancel', s.pend.id, 'Annuler la modification')}</div>`);
     else if (s.last && s.last.state !== 'accepted' && Date.parse(s.last.decided_at) > Date.parse(s.pub.published_at || 0)) out.push(`<p class="hint">Dernière modification ${s.last.state === 'changes' ? 'à corriger' : 'refusée'} : ${cmAnswer(s.last)}</p>`);
     if (!s.pend && changed) out.push(`<p class="hint">La recette a changé depuis son envoi.</p><div class="row-btns">${cmBtn('cm-pub-open', r.id, 'Envoyer la modification')}</div>`);
@@ -335,6 +357,8 @@ async function cmSubmit(id, b) {
   const nf = $('#cm-name-pub');
   if (nf) { const n = cmNameClean(nf.value), e = cmNameErr(n); if (e) { cmErr(e); nf.focus(); return; } }
   if (!($('#cm-ok') || {}).checked) { cmErr('Cocher la case pour certifier que la recette peut être partagée.'); return; }
+  // Lu avant les attentes : sans case (recette déjà publiée), rien n'est envoyé et l'accord reste comme il est.
+  const bars = $('#cm-bars'), accord = bars ? { p_bars: bars.checked } : {};
   b.disabled = true;
   try {
     if (nf) await cmSaveName(nf.value);
@@ -344,7 +368,7 @@ async function cmSubmit(id, b) {
       await accSync(); r = realS().recipes.find(x => x.id === id);
       if (!r || r.photo.startsWith('data:')) throw new Error('photo pas encore envoyée avec le compte : réessayer en ligne');
     }
-    const d = cmData(r), j = await cmRpc('community_submit', { p_data: d, p_consent: true, p_recipe: r.pubId || null });
+    const d = cmData(r), j = await cmRpc('community_submit', { p_data: d, p_consent: true, p_recipe: r.pubId || null, ...accord });
     r.pubId = j.recipe; r.pubSig = canon(d); save();
     UI.cmPub = null; await cmMineLoad().catch(() => { });
     toast(j.kind === 'update' ? 'Modification envoyée : la version publiée reste en ligne en attendant' : 'Envoyée à la modération : visible de tous après validation');
@@ -426,6 +450,7 @@ function cmQueueCard(q) {
   return `<article class="mod-card" id="mq-${q.id}">
     <p class="eyebrow">${kind} · ${name} · ${cmFmtDate(q.created_at)}</p>
     ${rm ? `<p>Motif de l'auteur : « ${esc(q.note || '')} »</p>` : ''}
+    ${q.bars ? '<p class="hint">Accord pour les bars : oui</p>' : ''}
     ${q.kind === 'update' && live ? '<p class="hint">La version publiée reste en ligne tant que la modification n\'est pas validée.</p>' : ''}
     ${rm && !live ? '<p class="hint">Recette déjà retirée.</p>' : cmPreviewHTML(r)}
     <div class="mod-decide">
@@ -484,7 +509,8 @@ function renderTerms(m) {
   ${sec('Objet', `<p>Zeste Cocktail (« Zeste » dans l'appli) est une appli gratuite de recettes de cocktails, éditée par ${EDITOR} (voir <button type="button" class="linkish" data-act="view" data-v="about">Mentions légales</button>). L'utiliser revient à accepter ces conditions. Elle s'adresse aux personnes majeures.</p>`)}
   ${sec('Compte', `<p>Le compte est facultatif. Il est personnel : son titulaire répond de ce qui est fait avec lui et garde son mot de passe pour lui. Il se supprime à tout moment depuis Données › Compte.</p>`)}
   ${sec('Publier une recette', `<p>Avec un compte, une création perso peut être proposée à tous (« Publier pour tous »). Elle est signée du nom affiché choisi dans le compte, jamais de l'adresse e-mail. En la proposant, son auteur certifie que la recette et sa photo sont de lui, ou qu'il a le droit de les partager, et que la photo n'est pas générée par, ou en partie par, une IA autre que pour un travail de retouche.</p>
-    <p><b>Licence accordée à Zeste.</b> L'auteur garde ses droits et peut publier sa recette ailleurs. Il accorde à Zeste une licence gratuite, non exclusive et sans limite de durée pour reproduire et afficher la recette et sa photo dans l'appli (catalogue, fiches de partage), et pour les adapter à l'affichage (recadrage, réduction de la photo). Cette licence ne permet pas à d'autres de les réutiliser hors de Zeste.</p>`)}
+    <p><b>Licence accordée à Zeste.</b> L'auteur garde ses droits et peut publier sa recette ailleurs. Il accorde à Zeste une licence gratuite, non exclusive et sans limite de durée pour reproduire et afficher la recette et sa photo dans l'appli (catalogue, fiches de partage), et pour les adapter à l'affichage (recadrage, réduction de la photo). En dehors de l'accord facultatif ci-dessous, cette licence ne permet pas à d'autres de les réutiliser hors de Zeste.</p>
+    <p><b>Accord facultatif pour les bars.</b> La case n'est jamais cochée d'avance et la publication n'en dépend pas. Cochée, elle permet à Zeste de proposer la recette à des bars, qui peuvent la servir et l'afficher à leur carte en citant le nom affiché de l'auteur et Zeste Cocktail. La photo n'est pas comprise. Aucune rémunération. L'accord se retire à tout moment depuis la fiche : Zeste ne propose alors plus la recette et demande aux bars qui l'avaient à leur carte de la retirer. Il prend fin avec la suppression du compte.</p>`)}
   ${sec('Ce qui n\'est pas accepté', `<ul class="plain">
     <li>Une photo ou un texte dont l'auteur n'a pas les droits.</li>
     <li>Une photo générée par, ou en partie par, une IA.</li>
@@ -513,6 +539,17 @@ async function cmAct(a, b) {
     case 'cm-pub-send': await cmSubmit(id, b); return true;
     case 'cm-login': UI.cmPub = null; UI.cmReport = null; ACC.then = 0; if (sheetState) closeSheetRaw(); navView('data'); { const f = $('#acc-email'); if (f) f.focus(); } return true;
     case 'cm-go-data': UI.cmPub = null; if (sheetState) closeSheetRaw(); navView('data'); { const f = $('#cm-name'); if (f) f.focus(); } return true;
+    case 'cm-bars': {
+      const r = realS().recipes.find(x => x.id === id), on = b.checked;
+      if (!r) return true;
+      b.disabled = true;
+      try {
+        await cmRpc('community_bars', { p_recipe: r.pubId, p_ok: on });
+        if (CM.own[r.pubId]) CM.own[r.pubId].bars = on;
+        toast(on ? 'Accord donné : des bars peuvent servir cette recette' : 'Accord retiré pour les bars');
+      } catch (e) { b.checked = !on; toast(cmMsg(e)); }
+      b.disabled = false; return true;
+    }
     case 'cm-cancel': {
       b.disabled = true;
       try { await cmRpc('community_cancel', { p_id: +id }); toast('Demande retirée'); await cmMineLoad(); } catch (e) { toast(cmMsg(e)); }

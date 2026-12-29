@@ -129,6 +129,7 @@ await lea.$eval('#cm-sec', e => e.scrollIntoView({ block: 'start' })); await sho
 ok(/sa photo/.test(await sec(lea)) && /licence gratuite, non exclusive/.test(await sec(lea)), 'récapitulatif : photo, licence accordée à Zeste');
 ok(/La photo n'est pas générée par, ou en partie par, une IA autre que pour un travail de retouche\./.test(await sec(lea)), 'certification : photo non générée par IA');
 ok(/La photo peut être refusée si elle ne va pas avec le style des photos de Zeste/.test(await sec(lea)), 'prévenu avant l\'envoi : photo refusable pour son style');
+ok(await lea.$eval('#cm-bars', i => !i.checked) && /des bars peuvent servir cette recette/.test(await sec(lea)), 'accord pour les bars : proposé, jamais coché d\'avance');
 await click(lea, '[data-act="cm-pub-send"]');
 ok(/2 à 30 caractères/.test(await errText(lea)), 'sans nom affiché : refusé (' + await errText(lea) + ')');
 await lea.fill('#cm-name-pub', 'Zeste officiel'); await click(lea, '[data-act="cm-pub-send"]');
@@ -136,7 +137,7 @@ ok(/mot réservé/.test(await errText(lea)), 'nom réservé refusé dans l\'appl
 await lea.fill('#cm-name-pub', 'Léa B.'); await click(lea, '[data-act="cm-pub-send"]');
 ok(/certifier/.test(await errText(lea)), 'case de certification obligatoire');
 ok(psql(`select count(*) from public.community_requests where author = '${LEA}'`) === '0', '… rien n\'est envoyé tant qu\'elle n\'est pas cochée');
-await lea.check('#cm-ok'); await click(lea, '[data-act="cm-pub-send"]');
+await lea.check('#cm-ok'); await lea.check('#cm-bars'); await click(lea, '[data-act="cm-pub-send"]');
 await lea.waitForFunction(() => (realS().recipes.find(r => r.id === 'r-lea1') || {}).pubId, null, { timeout: 10000 });
 // Le message suit la relecture des demandes (cmMineLoad), quelques millisecondes après pubId : l'attendre.
 await lea.waitForFunction(() => /Envoyée à la modération/.test(document.querySelector('#toast').textContent), null, { timeout: 5000 }).catch(() => { });
@@ -148,6 +149,7 @@ ok(req('state') === 'pending' && req('author_name') === 'Léa B.' && req('kind')
 const sentPhoto = req(`data->>'photo'`);
 ok(sentPhoto.startsWith(`${SBURL}/storage/v1/object/public/user-photos/${LEA}/`) && FILES.has(sentPhoto.slice((SBURL + '/storage/v1/object/public/').length)), 'photo envoyée d\'abord dans le dossier du compte');
 ok(!/rating|Mon avis|notes/.test(req('data::text')), 'ni étoiles ni avis dans ce qui part');
+ok(req('bars') === 't', 'accord pour les bars envoyé avec la demande');
 await lea.waitForSelector('[data-act="cm-cancel"]');
 ok(/En attente de validation/.test(await sec(lea)), 'fiche : « En attente de validation »');
 await shot(lea, '2-en-attente');
@@ -163,6 +165,7 @@ await click(max, '[data-act="view"][data-v="mod"]'); await max.waitForSelector('
 const card = await max.$eval('.mod-card', e => e.textContent.replace(/\s+/g, ' '));
 ok(/Nouvelle recette/.test(card) && /Léa B\./.test(card) && /Fizz de Léa/.test(card) && /Gin/.test(card) && /Allonger/.test(card), 'file : nom, recette, ingrédients et étapes');
 ok(await max.$eval('.mod-prev img', i => i.src.includes('/user-photos/')), 'aperçu avec la photo envoyée');
+ok(/Accord pour les bars : oui/.test(card), 'file : accord pour les bars signalé');
 await shot(max, '3-moderation');
 const QID = psql(`select id from public.community_requests where author = '${LEA}' and state = 'pending'`);
 await max.selectOption(`#md-code-${QID}`, 'photo'); await max.fill(`#md-ans-${QID}`, 'Merci de prendre la photo du verre.');
@@ -185,6 +188,7 @@ ok(await badge(lea) === 0, 'Données vues : pastille effacée');
 await lea.evaluate(() => { const r = realS().recipes.find(x => x.id === 'r-lea1'); r.note = 'Ma recette, photo du verre.'; save(); openDetail('r-lea1'); });
 await click(lea, '[data-act="cm-pub-open"]'); await lea.waitForSelector('#cm-ok');
 ok(/Création de Léa B\./.test(await sec(lea)) && !(await lea.$('#cm-name-pub')), 'nom déjà choisi : rappelé, pas redemandé');
+ok(await lea.$eval('#cm-bars', i => i.checked), 'correction : l\'accord déjà donné est repris');
 await lea.check('#cm-ok'); await click(lea, '[data-act="cm-pub-send"]');
 await lea.waitForSelector('[data-act="cm-cancel"]');
 ok(req('state') === 'pending' && req('recipe_id') === RID, 'recette corrigée renvoyée, même publication');
@@ -220,10 +224,27 @@ await refresh(lea); await lea.evaluate(async () => { await cmCheck(true); });
 ok(await lea.evaluate(id => !S.recipes.some(r => r.id === id), RID), 'Léa : pas de copie de sa propre recette dans son catalogue');
 await lea.evaluate(() => { closeSheetRaw(); openDetail('r-lea1'); });
 ok(/Publiée pour tous.*Création de Léa B\./.test(await sec(lea)) && !(await lea.$('[data-act="cm-pub-open"]')), 'fiche : « Publiée pour tous », rien à renvoyer');
+// Accord sur la fiche publiée : retrait puis remise, sans modération.
+const accord = () => psql(`select bars from public.community_recipes where id = '${RID}'`);
+ok(await lea.$eval('#cm-bars-on', i => i.checked) && accord() === 't', 'fiche publiée : accord coché');
+await lea.$eval('#cm-sec', e => e.scrollIntoView({ block: 'start' })); await shot(lea, '5b-fiche-accord');
+await lea.click('#cm-bars-on');
+await lea.waitForFunction(() => /Accord retiré/.test(document.getElementById('toast').textContent) && !document.querySelector('#cm-bars-on').disabled, null, { timeout: 8000 });
+ok(accord() === 'f' && await lea.$eval('#cm-bars-on', i => !i.checked), 'accord retiré depuis la fiche');
+await lea.route('**/rest/v1/rpc/community_bars', r => r.abort());
+await lea.click('#cm-bars-on');
+await lea.waitForFunction(() => !document.querySelector('#cm-bars-on').disabled && !document.querySelector('#cm-bars-on').checked, null, { timeout: 8000 });
+ok(accord() === 'f', 'échec de l\'envoi : la case revient à son état d\'avant');
+await lea.unroute('**/rest/v1/rpc/community_bars');
+await lea.evaluate(() => openDetail('r-lea1', true));
+ok(await lea.$eval('#cm-bars-on', i => !i.checked), 'fiche rouverte : accord toujours retiré');
 await lea.evaluate(() => { const r = realS().recipes.find(x => x.id === 'r-lea1'); r.steps = [...r.steps, 'Servir aussitôt.']; save(); openDetail('r-lea1', true); });
 ok(/a changé depuis son envoi/.test(await sec(lea)), 'recette modifiée : « Envoyer la modification »');
-await click(lea, '[data-act="cm-pub-open"]'); await lea.check('#cm-ok'); await click(lea, '[data-act="cm-pub-send"]');
+await click(lea, '[data-act="cm-pub-open"]'); await lea.waitForSelector('#cm-ok');
+ok(!(await lea.$('#cm-bars')), 'recette publiée : pas de case dans le formulaire, le réglage est sur la fiche');
+await lea.check('#cm-ok'); await click(lea, '[data-act="cm-pub-send"]');
 await lea.waitForSelector('[data-act="cm-cancel"]');
+ok(req('bars') === '' && accord() === 'f', 'modification : accord inchangé');
 ok(req('kind') === 'update' && /version publiée reste en ligne/.test(await sec(lea)), 'modification en attente, la version publiée reste en ligne');
 await max.evaluate(async () => { await cmModLoad(); render(); });
 ok(/Modification d'une recette publiée/.test(await max.$eval('.mod-card', e => e.textContent)), 'file : modification');
@@ -317,6 +338,7 @@ ok(/Conditions d'utilisation/.test(await anon.$eval('#view .legal', e => e.textC
 await click(anon, '#view .legal [data-v="terms"]'); await wait(150);
 const terms = await anon.$eval('#view', e => e.textContent.replace(/\s+/g, ' '));
 ok(/licence gratuite, non exclusive et sans limite de durée/.test(terms) && /ancien membre/.test(terms) && /Signaler/.test(terms) && /droit français/.test(terms), 'Conditions d\'utilisation : licence, retrait, signalement, droit applicable');
+ok(/Accord facultatif pour les bars\. La case n'est jamais cochée d'avance/.test(terms), 'Conditions : accord pour les bars');
 ok(!/\btu\b|\bton\b|\btes\b/i.test(terms), 'Conditions : pas de tutoiement');
 await shot(anon, '9-conditions');
 await anon.evaluate(() => navView('privacy'));
