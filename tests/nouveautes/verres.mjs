@@ -36,10 +36,23 @@ const r = await p.evaluate(() => {
   const R = id => S.recipes.find(x => x.id === id), neg = R('negroni'), clean = { ...neg, photo: '' };
   const evil = Verres.dessin({ g: 'constructor', c: okColor('"><script>'), k: '__proto__', r: '"><img src=x>', i: 'toString' });
   return { petits: drinkOf({ ...neg, steps: ['Servir sur des petits glaçons.'], ice: 'glacons' }).i, gros: drinkOf(neg).i, pilee: drinkOf(R('bramble')).i, mousse: drinkOf(R('clover-club')).m, creme: drinkOf(R('irish-coffee')).m, bulles: drinkOf(R('gin-tonic')).b, plat: drinkOf(R('daiquiri')),
-    liste: visual(clean).includes('r="56"'), fiche: visual(clean, true).includes('r="56"'), evil: /<script|<img/.test(evil) || !evil.includes('M17 44'), seul: Verres.seul(drinkOf(neg), false, '').includes('var(') };
+    liste: visual(clean).includes('class="halo"'), fiche: visual(clean, true).includes('class="halo"'), evil: /<script|<img/.test(evil) || !evil.includes('M17 44'), seul: Verres.seul(drinkOf(neg), false, '').includes('var(') };
 });
 ok(r.petits === 'petits' && r.gros === 'glacons' && r.pilee === 'pilee', 'glace d\'après la recette', JSON.stringify(r)); ok(r.mousse === 1 && r.creme === 'creme' && r.bulles && !r.plat.m && !r.plat.b, 'mousse, crème et bulles d\'après les ingrédients', JSON.stringify(r));
 ok(!r.liste && r.fiche, 'grand rond sur la fiche ouverte seulement'); ok(!r.evil, 'valeurs inconnues ou hostiles : verre par défaut, rien d\'injecté'); ok(!r.seul, 'image à partager : aucune couleur à résoudre par le CSS');
+
+/* Cadrage : rien n'est coupé sur les bords. Chaque dessin est rendu en image, son tour doit rester vide. */
+const cut = await p.evaluate(async () => {
+  const keys = ['', 'wheel-grapefruit', 'wedge-lime', 'zest-lemon', ...GARNISH_OTHERS.map(x => x[0])], bad = [], cv = document.createElement('canvas'), x = cv.getContext('2d', { willReadFrequently: true });
+  await Promise.all(GLASS_TYPES.flatMap(g => keys.flatMap(k => [false, true].map(async f => {
+    const s = Verres.dessin({ g, c: '#E25A73', k, r: k ? '' : 'sel', i: 'pilee' }, f), [, , w, h] = /viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/.exec(s).slice(1).map(Number);
+    const W = Math.round(w), H = Math.round(h), i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(s.replace('<svg class="glass"', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"`).replaceAll('var(--gl)', '#fff').replaceAll('var(--gs)', '#fff')); await i.decode();
+    cv.width = W; cv.height = H; x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, W, H).data, on = (a, b) => d[(b * W + a) * 4 + 3] > 90;
+    let n = 0; for (let b = 0; b < H; b++) n += on(0, b) + on(W - 1, b); for (let a = 0; a < W; a++) n += on(a, 0); if (n) bad.push(`${g} ${k} ${f ? 'fiche' : 'liste'} (${n})`);
+  }))));
+  return bad;
+});
+ok(!cut.length, 'dessin entier dans son cadre, avec chaque garniture', cut.join(', '));
 
 await p.evaluate(() => { S.recipes.find(x => x.id === 'negroni').photo = ''; openDetail('negroni'); }); await p.waitForSelector('.dhero .glass');
 ok(await p.evaluate(() => { const a = document.querySelector('.dhero .glass').getBoundingClientRect(), b = document.querySelector('.dhero').getBoundingClientRect(); return a.height > 100 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1; }), 'fiche : dessin entier dans son cadre');

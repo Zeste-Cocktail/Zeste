@@ -93,11 +93,19 @@ function vRim(kind, G) {
   return o + g.map((d, i) => `<path d="${d}" fill="${col[i]}"/>`).join('');
 }
 /* ---------- le verre ---------- */
+/* Cadrage : la vue suit le haut du verre et de sa garniture, pour que le dessin remplisse son cadre. Les verres bas restent un peu plus petits
+   que les grands (part `KEEP` de l'écart), davantage dans une liste, où ils sont côte à côte, que sur une fiche. */
+const KEEP = [.38, .2];
+function vTop(o, G) {
+  const y = G.rim[2], k = String(o.k || ''), cut = k.split('-')[0], up = { wheel: 20, wedge: 10, zest: 16, cherry: 24, mint: G.open ? 38 : 22, pineapple: y < 34 ? 24 : 40, celery: 40, olive: 4, berry: 11 };
+  return y - Math.max(o.r ? 5 : 1, G.open && o.i && o.i !== 'sans' ? 15 : 0, Object.hasOwn(up, cut) ? up[cut] : 0);
+}
 function verre(o, fiche) {
   const own = (t, k) => Object.hasOwn(t, k), g = own(VG, o.g) ? o.g : 'Coupe', G = VG[g], id = 'v' + vId++, c = o.c, light = vLum(c) > .8, dk = '#2A0D20', [x1, x2, y] = G.rim, W = x2 - x1, b = G.stem;
+  const t = vTop(o, G), vy = t - (t + 14) * KEEP[fiche ? 1 : 0] - 5, R = Math.min(57, (138 - vy - 1) / 2), hw = fiche || G.handle || o.k === 'olive' ? 60.5 : Math.min(60.5, (G.ice ? 38 : W / 2) + (o.k ? 25 : 14));
   const [back, front] = vGarn(o.k, G), q = [], glass = 'fill="var(--gl)"', solid = p => fiche ? `<path d="${p}" fill="var(--gs)"/>` : '';
   /* Fiche ouverte : un grand rond derrière le verre, qui est opaque devant lui, et une ombre couchée au sol. */
-  if (fiche) q.push(`<circle cx="62" cy="76" r="56" fill="${vFond(c)}" opacity=".42"/>`, b || G.sauc || G.ice ? `<path d="M${G.sauc ? 30 : 42} 140H${G.sauc ? 92 : 84}L${G.sauc ? 124 : 118} 147.5Q${G.sauc ? 96 : 84} 150 ${G.sauc ? 64 : 58} 147Z" fill="${dk}" opacity=".2"/>` : `<path d="${G.g}" transform="matrix(1 0 -.32 -.075 44.8 150.5)" fill="${dk}" opacity=".2"/>`);
+  if (fiche) q.push(`<circle class="halo" cx="62" cy="${r1(138 - R)}" r="${r1(R)}" fill="${vFond(c)}" opacity=".42"/>`, b || G.sauc || G.ice ? `<path d="M${G.sauc ? 30 : 42} 140H${G.sauc ? 92 : 84}L${G.sauc ? 124 : 118} 147.5Q${G.sauc ? 96 : 84} 150 ${G.sauc ? 64 : 58} 147Z" fill="${dk}" opacity=".2"/>` : `<path d="${G.g}" transform="matrix(1 0 -.32 -.075 44.8 150.5)" fill="${dk}" opacity=".2"/>`);
   else q.push(`<path d="M${b ? 42 : G.sauc ? 30 : 60 - W * .3} 140H${b ? 88 : 74 + W * .5}L${b ? 80 : 62 + W * .5} 145.5H${b ? 38 : G.sauc ? 26 : 60 - W * .34}Z" fill="${dk}" opacity=".18"/>`);
   if (G.handle) { const h = (col, op) => `<path d="${G.handle[0]}" fill="none" stroke="${col}" stroke-width="${G.handle[1]}"${op ? ` stroke-opacity="${op}"` : ''}/>`; q.push(G.mat ? h(G.mat) + h(dk, .22) : (fiche ? h('var(--gs)') : '') + h('var(--gl)')); }
   if (b) { const f = b > 104 ? 132 : 129, p = `M57.3 ${b - 1}H62.7L63.2 ${f}Q64 134 84 137V140H36V137Q56 134 56.8 ${f}Z`; q.push(solid(p), `<path d="${p}" ${glass}/><path d="M60 ${b - 1}H62.7L63.2 ${f}Q64 134 84 137V140H60Z" fill="${dk}" opacity=".13"/>`); }
@@ -116,7 +124,7 @@ function verre(o, fiche) {
       `<clipPath id="${id}b"><path d="${bd}"/></clipPath><path d="${bd}" fill="${m}"/><g clip-path="url(#${id}b)"><path d="M${r1(60 + W * .1)} 0H120V150H${r1(60 + W * .02)}Z" fill="${dk}" opacity=".18"/><path d="M${r1(60 - W * .36)} 0H${r1(60 - W * .26)}L${r1(60 - W * .2)} 150H${r1(60 - W * .27)}Z" fill="#fff" opacity=".4"/>${G.band ? `<path d="M0 ${y + 11}Q60 ${y + 22} 120 ${y + 11}V${y + 14}Q60 ${y + 25} 0 ${y + 14}Z" fill="#fff" opacity=".45"/>` : ''}</g>`);
   }
   q.push(vRim(o.r, G), front);
-  return `<svg class="glass" viewBox="-3 -16 130 168" aria-hidden="true">${q.join('')}</svg>`;
+  return `<svg class="glass" viewBox="${r1(63 - hw)} ${r1(vy)} ${r1(2 * hw)} ${r1(151 - vy)}" aria-hidden="true">${q.join('')}</svg>`;
 }
 /* Reflet : une bande claire qui suit le bord gauche. */
 const VH = { 'Highball': 'M41 28H45.5L48 128H44.8Z', 'Coupe': 'M24 48H31Q34 70 46 80Q28 74 24 48Z', 'Martini': 'M25 46H33L56 78L54 80Z', 'Old fashioned': 'M31 78H36.5L39.5 130H35.5Z', 'Verre à vin': 'M37 30H42Q38 66 47 80Q33 70 37 30Z', 'Flûte': 'M49.5 16H52.5Q49.5 62 54 82Q47 70 49.5 16Z', 'Hurricane': 'M39 20H44Q40 46 50 64Q58 78 50 104Q53 82 46 70Q35 50 39 20Z', 'Irish coffee': 'M39 28H44L48 96Q46 98 44.5 94Z', 'Shooter': 'M46 80H49.5L52 130H49Z', 'Grand contenant': 'M52 12H55V40Q34 54 33 90Q31 100 28.5 94Q29 56 52 41Z' };

@@ -653,7 +653,7 @@ document.addEventListener('load', e => {
 document.addEventListener('error', e => {
   const i = e.target; if (!i || i.tagName !== 'IMG' || !i.dataset || !i.dataset.rid) return;
   const r = S.recipes.find(x => x.id === i.dataset.rid); if (!r) return;
-  i.insertAdjacentHTML('afterend', glassSVG(r, !!i.closest('.dhero'))); i.remove();
+  i.insertAdjacentHTML('afterend', glassSVG(r, !!i.closest('.dhero,.moment-v'))); i.remove();
 }, true);
 
 /* ---------- disponibilité, substitutions, dosage ---------- */
@@ -1077,7 +1077,7 @@ function renderHome(m) {
   ${tipParty()}
   ${yearHomeHTML()}
   ${feat ? `<section class="moment" style="${cVars(feat)}">
-    <button class="moment-v" data-act="open" data-id="${esc(feat.id)}" aria-label="${esc(feat.name)}">${visual(feat)}</button>
+    <button class="moment-v" data-act="open" data-id="${esc(feat.id)}" aria-label="${esc(feat.name)}">${visual(feat, true)}</button>
     <div class="moment-t" data-act="open" data-id="${esc(feat.id)}"><p class="eyebrow">${esc(M.title)} · <span class="now-h">${esc(hour)}</span></p><h1>${esc(feat.name)}</h1><p class="lead">${esc(momentIngs(feat))}</p>
       <p class="hint">${esc(feat.method)} · ${esc(feat.glass)}${abv != null ? ` · ≈ ${abv} % vol.` : ''} · ${ok(feat) ? 'réalisable avec le bar' : 'manquant : ' + esc(an.get(feat.id).miss.map(ingName).join(', '))}</p></div>
   </section>` : ''}
@@ -2274,9 +2274,9 @@ async function drawCard(r, dark) {
     if (c && c.by) { const t = `Photo : ${c.by}${c.lic ? ' · ' + c.lic : ''}`; ctx.font = `500 20px ${FB}`; const tw = Math.min(pw - 40, ctx.measureText(t).width);
       ctx.fillStyle = 'rgba(0,0,0,.5)'; rrect(ctx, M + 16, y + ph - 50, tw + 24, 34, 17); ctx.fill(); ctx.fillStyle = '#FFFFFF'; ctx.fillText(fitText(ctx, t, pw - 40), M + 28, y + ph - 26); }
   } else {
-    const svg = Verres.seul({ ...drinkOf(r), c: col }, dark, 'width="780" height="1008"');
+    const svg = Verres.seul({ ...drinkOf(r), c: col }, dark, `width="${pw}" height="${ph}"`);
     const g = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)).catch(() => null);
-    if (g) { const gh = Math.min(ph * .92, pw * .94 * 168 / 130), gw = gh * 130 / 168; ctx.drawImage(g, M + (pw - gw) / 2, y + (ph - gh) / 2, gw, gh); }
+    if (g) ctx.drawImage(g, M, y, pw, ph);
   }
   ctx.restore();
   if (taste) {

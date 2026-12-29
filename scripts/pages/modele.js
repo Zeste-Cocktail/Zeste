@@ -161,7 +161,7 @@ function pagesRecettes() {
     list: pgIndex(recs),
     recipes: recs.map(r => ({
       id: r.id, html: pgRecipe(r), photo: okPhoto(r.photo), py: +r.photoPy || 0, at: ((r.community ? CM.rows : CAT_ROWS ? CAT_ROWS.recipes : []).find(x => x.id === r.id) || {}).updated_at || '',
-      svg: okPhoto(r.photo) ? '' : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" color="${CARD.fg}"><rect width="1200" height="630" fill="${bg(r)}"/>${Verres.seul(drinkOf(r), false, 'x="372" y="20" width="456" height="590"')}</svg>`
+      svg: okPhoto(r.photo) ? '' : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" color="${CARD.fg}"><rect width="1200" height="630" fill="${bg(r)}"/>${Verres.seul(drinkOf(r), false, 'width="1200" height="630"')}</svg>`
     }))
   };
 }
