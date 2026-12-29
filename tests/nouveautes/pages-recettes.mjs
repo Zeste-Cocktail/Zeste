@@ -24,7 +24,7 @@ for (const [id, h] of [...pages, ['/recettes/', lire('recettes/index.html')]]) {
   if (descs.has(d)) soucis.push(`${id} : description en double (${d})`); descs.add(d);
   if (d.length < 40 || d.length > 160) soucis.push(`${id} : description de ${d.length} caractères`);
   if (un(h, /<link rel="canonical" href="(.*?)">/) !== 'https://zeste-cocktail.fr' + adr) soucis.push(`${id} : adresse canonique`);
-  if (/undefined|NaN|\[object|null/.test(h.replace(/<(script|style)[\s\S]*?<\/\1>/g, ''))) soucis.push(`${id} : valeur vide affichée`);
+  if (/undefined|NaN|\[object|null/.test(h.slice(h.indexOf('<body')))) soucis.push(`${id} : valeur vide affichée`);
   if ((h.match(/<h1/g) || []).length !== 1) soucis.push(`${id} : un seul titre h1`);
   for (const [, u] of h.matchAll(/(?:href|src)="(\/[^"]*)"/g)) if (!existe(u)) soucis.push(`${id} : lien mort ${u}`);
   const og = un(h, /<meta property="og:image" content="https:\/\/zeste-cocktail\.fr(.*?)">/); if (!og || !existe(og)) soucis.push(`${id} : image d'aperçu absente`);
