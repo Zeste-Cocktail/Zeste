@@ -308,6 +308,7 @@ await g1.evaluate(() => { closeSheetRaw(); partySetLens(false); });
 const g1After = await realState(g1);
 const strip = s => { const d = JSON.parse(s); delete d.views; delete d.catStamp; return JSON.stringify(d); }; // vues et version du catalogue reçu : pas des données de l'invité
 ok(strip(g1Before) === strip(g1After), 'données de l\'invité inchangées par la party');
+if (strip(g1Before) !== strip(g1After)) { const [a, b] = [g1Before, g1After].map(x => JSON.parse(x)); console.log('   clés différentes :', [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map(k => `${k} : ${JSON.stringify(a[k])?.slice(0, 200)} → ${JSON.stringify(b[k])?.slice(0, 200)}`)); }
 ok(!g1After.includes('h:'), 'aucun identifiant de l\'hôte dans les données de l\'invité');
 await g1.evaluate(() => partySetLens(true));
 
