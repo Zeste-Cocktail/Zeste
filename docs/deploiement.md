@@ -33,8 +33,11 @@ rien de tout cela n'est dans le dépôt ni chargé par l'appli.
   Jamais de note inventée. Les photos passent par `sharp` (version figée dans `construire-site.sh`).
 - Le site est refait chaque nuit pour suivre les recettes ajoutées ou corrigées dans la base. Si la base ne répond pas, la construction
   de la nuit échoue et le site en place reste ; après une poussée sur `main`, le catalogue de `data.js` sert de secours.
-- Une recette sans page (ajoutée dans la journée, ou publiée par un membre) : `404.html` ouvre sa fiche dans l'appli. Les créations
-  de membres n'ont pas de page : un retrait doit être immédiat, pas attendre une nuit et les moteurs de recherche.
+- Une recette sans page (ajoutée ou publiée dans la journée) : `404.html` ouvre sa fiche dans l'appli.
+- Les créations publiées par les membres ont aussi leur page. Celle-ci demande à la base, à l'ouverture, si la recette est toujours
+  publiée et sous quel nom : retirée ou masquée, elle affiche « Recette retirée » et `noindex` sans attendre la nuit. Le fichier
+  (et la photo recadrée) part à la construction suivante ; pour l'enlever tout de suite, Actions › Mise en ligne › Run workflow.
+  Le nom affiché n'est ni dans le titre, ni dans la description, ni dans les données schema.org.
 - Sur un appareil qui a déjà l'appli, `sw.js` ouvre la fiche au lieu de la page, même hors ligne.
 
 À la première mise en ligne : ajouter `zeste-cocktail.fr` dans Google Search Console (validation par une entrée TXT chez OVH), puis y donner

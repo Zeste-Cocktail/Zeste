@@ -58,7 +58,7 @@ La page « Confidentialité » de l'appli (`renderPrivacy` dans `app.js`) dit la
 | Base légale | Exécution du contrat (la publication est demandée par la personne, avec sa certification et la licence accordée à Zeste) |
 | Personnes | Comptes qui publient ou signalent ; modérateurs |
 | Données | Nom affiché (pas l'e-mail) ; recette et photo publiées ; demandes (date de la certification, motif, réponse de la modération) ; accord pour les bars (oui ou non, date) ; signalements (compte, motif, note) |
-| Destinataires | Tout le monde pour les recettes publiées et le nom affiché ; la personne et la modération pour les demandes ; la modération pour les signalements |
+| Destinataires | Tout le monde pour les recettes publiées et le nom affiché (appli, page du site, moteurs de recherche) ; la personne et la modération pour les demandes ; la modération pour les signalements |
 | Sous-traitants | Supabase |
 | Durée | Recette publiée : tant qu'elle n'est pas retirée (sur demande motivée), même après la suppression du compte, mais alors sans nom (« ancien membre »). Demandes traitées et signalements : 1 an. Demandes en attente : effacées avec le compte |
 

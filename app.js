@@ -1683,7 +1683,7 @@ function renderPrivacy(m) {
     <p>Le compte se supprime depuis Données › Compte › Supprimer le compte, après confirmation par un code envoyé par e-mail : tout ce qui est enregistré en ligne est alors effacé (données, photos, party en cours). Les données de l'appareil restent, sans compte.</p>`)}
   ${sec('', 'Zeste party', `<p>L'hôte choisit ce que voient ses invités : bar, créations, listes, étoiles, avis publics. Les avis privés, la liste de courses et l'adresse e-mail ne sont jamais partagés. Les invités n'ont pas besoin de compte : seuls leur prénom et leurs envies sont envoyés à l'hôte. Un code de party erroné garde l'adresse IP une heure, pour limiter les essais. Tout le journal de la party est effacé du serveur 48 h après la fin, ou tout de suite à la demande de l'hôte.</p>
     <p>La fiche de la soirée est calculée sur l'appareil de l'hôte et n'est envoyée nulle part par Zeste : l'hôte la partage lui-même s'il le souhaite. Elle est sans prénoms par défaut.</p>`)}
-  ${sec('publications', 'Publications pour tous', `<p>Une création proposée à tous est signée du nom affiché choisi dans le compte (jamais de l'adresse e-mail) ; une fois validée par la modération, la recette, sa photo et ce nom sont visibles par tous les utilisateurs de Zeste, même sans compte. La modération voit les demandes (avec la date de la certification et le motif d'un retrait) et les signalements, sans connaître l'adresse e-mail de personne. L'auteur d'une recette ne sait pas qui l'a signalée.</p>
+  ${sec('publications', 'Publications pour tous', `<p>Une création proposée à tous est signée du nom affiché choisi dans le compte (jamais de l'adresse e-mail) ; une fois validée par la modération, la recette, sa photo et ce nom sont visibles par tous les utilisateurs de Zeste, même sans compte, et sur une page du site que les moteurs de recherche peuvent montrer. Retirée ou signée d'un autre nom, la recette change tout de suite dans l'appli et sur sa page, refaite chaque nuit ; un moteur de recherche peut garder l'ancienne version quelques jours. La modération voit les demandes (avec la date de la certification et le motif d'un retrait) et les signalements, sans connaître l'adresse e-mail de personne. L'auteur d'une recette ne sait pas qui l'a signalée.</p>
     <p>L'accord facultatif pour que des bars servent une recette (oui ou non, et sa date) est enregistré avec elle. Seuls la recette et le nom affiché sont proposés aux bars. Il se retire à tout moment depuis la fiche, et tombe avec le compte.</p>
     <p>À la suppression du compte, les recettes publiées restent dans le catalogue, sans le nom : « Création d'un ancien membre ». Les demandes en attente partent avec le compte. Détails dans les <button class="linkish" data-act="view" data-v="terms">Conditions d'utilisation</button>.</p>`)}
   ${sec('tendances', 'Tendances', `<p>Les rangées « Les plus aimés » et « Préparés en ce moment » de l'accueil sont calculées une fois par nuit, dans la base, à partir des étoiles et du carnet des comptes : seules les recettes du catalogue comptent (jamais les créations perso), et une recette n'apparaît qu'à partir de 5 comptes. Seuls des totaux sont publiés (nombre de comptes, moyenne des étoiles) : personne ne voit qui a noté ou préparé quoi. Sans compte, rien n'est compté.</p>
@@ -2214,12 +2214,12 @@ function openDetail(id, keep, back) {
 
 /* ---------- partage : lien et fiche image ----------
    Tout ce qui concerne le format des liens tient dans shareLink (fabrication) et linkedId (lecture). Une recette du catalogue a sa page
-   (/recette/<id>/, scripts/pages/) sur le site public : lisible sans l'appli, avec sa photo dans l'aperçu du lien ; sur un appareil qui a
-   l'appli, le service worker ouvre la fiche. Ailleurs (site d'essai), et pour une recette publiée par un membre, qui n'a pas de page,
-   le lien ouvre l'appli : « #/recette/<id> », la forme de tous les liens d'avant la 1.0, toujours reconnue.
+   (/recette/<id>/, scripts/pages/ ; créations publiées par les membres comprises) sur le site public : lisible sans l'appli, avec sa photo dans l'aperçu du lien ; sur un appareil qui a
+   l'appli, le service worker ouvre la fiche. Une recette publiée dans la journée n'a sa page que la nuit suivante :
+   404.html ouvre alors l'appli. Ailleurs (site d'essai), le lien ouvre l'appli : « #/recette/<id> », la forme de tous les liens d'avant la 1.0, toujours reconnue.
    Une recette personnelle n'a pas de lien : elle n'existe que sur l'appareil ou le compte de son auteur. */
 const isShared = r => BUILTIN.has(r.id);
-const hasPage = r => location.origin + '/' === NEW_SITE && isShared(r) && !r.community && /^[a-z0-9-]+$/.test(r.id);
+const hasPage = r => location.origin + '/' === NEW_SITE && isShared(r) && /^[a-z0-9-]+$/.test(r.id);
 const shareLink = r => hasPage(r) ? `${NEW_SITE}recette/${r.id}/` : location.origin + location.pathname + '#/recette/' + encodeURIComponent(r.id);
 function linkedId() {
   const m = /^#\/recette\/([^/?&#]+)/.exec(location.hash); if (!m) return null;

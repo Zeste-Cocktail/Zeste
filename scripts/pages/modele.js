@@ -16,6 +16,14 @@ const pgAlc = r => { const a = estAbv(r); return isNA(r) ? 'Sans alcool' : a == 
 /* Une ligne d'ingrédient en une phrase, pour les moteurs de recherche. */
 const pgIng = row => zZ(`${fmtQty(row, 1)} ${rowName(row)}`.trim()) + (row.opt ? ' (facultatif)' : '');
 
+/* Création d'un membre : la page n'est refaite que la nuit, mais un retrait ou un nouveau nom affiché se voit tout de suite.
+   À l'ouverture, la page demande si la recette est toujours publiée ; sans réponse, elle reste telle quelle. */
+const pgLive = id => `
+<script>fetch('${SB.url}/rest/v1/community_recipes?select=author_name&hidden=is.false&id=eq.${id}',{headers:{apikey:'${SB.key}'}}).then(function(r){return r.ok?r.json():null}).then(function(l){if(!Array.isArray(l))return;function go(){if(l.length){var n=l[0].author_name;document.querySelectorAll('.qui').forEach(function(e){if(e.dataset.n!==(n||''))e.textContent=n?e.dataset.p+n:e.dataset.s});return}
+var m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.appendChild(m);document.title='Recette retirée | Zeste Cocktail';document.querySelectorAll('script[type="application/ld+json"]').forEach(function(e){e.remove()});document.querySelector('main').innerHTML='<h1>Recette retirée</h1><p>Cette création n\\'est plus publiée. <a href="/recettes/">Toutes les recettes</a></p>'}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}).catch(function(){})</script>`;
+const pgWho = (r, avant, sans) => `<span class="qui" data-n="${esc(r.author)}" data-p="${esc(avant)}" data-s="${esc(sans)}">${T(r.author ? avant + r.author : sans)}</span>`;
+
 /* Alcools de base, dans l'ordre de la liste. Une recette va dans le premier rayon qui correspond à ce qui apporte l'alcool. */
 const PG_RAYONS = ['Gin', 'Rhum', 'Vodka', 'Whisky', 'Tequila et mezcal', 'Cognac et brandy', 'Vins, bulles et vermouths', 'Liqueurs et autres alcools', 'Sans alcool'];
 function pgRayon(r) {
@@ -35,7 +43,7 @@ function pgRayon(r) {
   return best || 'Liqueurs et autres alcools';
 }
 
-function pgPage({ path, title, desc, img, body, ld, app, color, type }) {
+function pgPage({ path, title, desc, img, body, ld, app, color, type, cm }) {
   const url = PG_SITE + path;
   return `<!doctype html>
 <html lang="fr">
@@ -69,7 +77,7 @@ function pgPage({ path, title, desc, img, body, ld, app, color, type }) {
 ${ld.map(pgLD).join('\n')}
 <!-- Mesure d'audience sans cookie : la page compte sous un nom général (jamais la recette), et le refus choisi dans l'appli s'applique ici. -->
 <script defer src="https://cloud.umami.is/script.js" data-website-id="${PG_UMAMI}" data-auto-track="false" data-domains="zeste-cocktail.fr" data-exclude-search="true" data-exclude-hash="true" data-do-not-track="true"></script>
-<script>addEventListener('load',function(){try{if(!window.umami||localStorage.getItem('umami.disabled'))return;var r=document.referrer&&new URL(document.referrer);umami.track(function(p){return Object.assign({},p,{url:'/page/${path === '/recettes/' ? 'liste' : 'recette'}',title:'',referrer:r&&r.origin!==location.origin?r.origin:'',tag:'page'})})}catch(e){}})</script>
+<script>addEventListener('load',function(){try{if(!window.umami||localStorage.getItem('umami.disabled'))return;var r=document.referrer&&new URL(document.referrer);umami.track(function(p){return Object.assign({},p,{url:'/page/${path === '/recettes/' ? 'liste' : 'recette'}',title:'',referrer:r&&r.origin!==location.origin?r.origin:'',tag:'page'})})}catch(e){}})</script>${cm ? pgLive(cm) : ''}
 </head>
 <body${color ? ` style="--c:${okColor(color)}"` : ''}>
 <header class="top"><div class="w"><a class="brand" href="/">${pgLogo}Zeste</a><nav aria-label="Site"><a href="/recettes/">Toutes les recettes</a></nav></div></header>
@@ -89,7 +97,7 @@ function pgRecipe(r) {
   const gl = garnLabel(r), par = parentOf(r), vars = allVariantsOf(r), near = nearTo(r, 6), photo = okPhoto(r.photo), alc = pgAlc(r), c = r.photoCredit;
   const main = r.ings.filter(x => !x.opt).map(pgIng), src = sourceURL(r);
   const kind = isNA(r) ? 'recette du cocktail sans alcool' : 'recette du cocktail';
-  const title = `${zZ(r.name)}${/cocktail/i.test(r.name) ? (isNA(r) ? ' : recette sans alcool' : ' : la recette') : ' : ' + kind} | Zeste Cocktail`;
+  const title = r.community ? `${zZ(r.name)} : création d'un membre, recette du cocktail${isNA(r) ? ' sans alcool' : ''} | Zeste Cocktail` : `${zZ(r.name)}${/cocktail/i.test(r.name) ? (isNA(r) ? ' : recette sans alcool' : ' : la recette') : ' : ' + kind} | Zeste Cocktail`;
   const desc = pgCut(`${zZ(r.name)} : ${main.join(', ')}. ${r.method}, ${pgLow(r.glass)}. ${alc}`.replace(/\s+/g, ' ').trim(), 158);
   const img = { src: `${pgPath(r)}${photo ? 'photo.jpg' : 'apercu.png'}`, w: photo ? 800 : 1200, h: photo ? 600 : 630, alt: photo ? `Photo du cocktail ${r.name}` : `Dessin du cocktail ${r.name}` };
   const notes = zZ(r.note || '').split('\n').map(x => x.trim()).filter(Boolean);
@@ -114,8 +122,8 @@ function pgRecipe(r) {
       { '@type': 'ListItem', position: 1, name: 'Recettes', item: PG_SITE + '/recettes/' }, { '@type': 'ListItem', position: 2, name: zZ(r.name), item: PG_SITE + pgPath(r) }]
   }];
   const body = `<article>
-<div class="hero"><div class="pic">${photo ? `<img src="${img.src}" width="800" height="600" alt="${esc(img.alt)}">` : glassSVG(r.glass, okColor(r.color), r.garn, r.rim)}</div>${photo && c && c.by ? `<p class="credit">Photo${NBSP}: ${creditWho(c)}${c.lic ? ' · ' + licHTML(c.lic) + ', recadrée' : ''}</p>` : ''}</div>
-<div class="head"><p class="orig">${src ? `<a href="${esc(src)}" rel="noopener noreferrer">${T(origLabel(r))}</a>` : T(origLabel(r))}</p><h1>${T(r.name)}</h1>${r.subtitle ? `<p class="subtitle">${T(r.subtitle)}</p>` : ''}${par ? `<p>Variante de <a href="${pgPath(par)}">${T(par.name)}</a></p>` : ''}
+<div class="hero"><div class="pic">${photo ? `<img src="${img.src}" width="800" height="600" alt="${esc(img.alt)}">` : glassSVG(r.glass, okColor(r.color), r.garn, r.rim)}</div>${photo && c && c.by ? `<p class="credit">Photo${NBSP}: ${r.community ? pgWho(r, '', 'un ancien membre') : creditWho(c)}${c.lic ? ' · ' + licHTML(c.lic) + ', recadrée' : ''}</p>` : ''}</div>
+<div class="head"><p class="orig">${src ? `<a href="${esc(src)}" rel="noopener noreferrer">${T(origLabel(r))}</a>` : r.community ? pgWho(r, 'Création de ', "Création d'un ancien membre") : T(origLabel(r))}</p><h1>${T(r.name)}</h1>${r.subtitle ? `<p class="subtitle">${T(r.subtitle)}</p>` : ''}${par ? `<p>Variante de <a href="${pgPath(par)}">${T(par.name)}</a></p>` : ''}
 <dl class="facts">${facts.map(([a, b]) => `<div><dt>${a}</dt><dd>${T(b)}</dd></div>`).join('')}</dl></div>
 <section class="ing"><h2>Ingrédients</h2><ul class="ings">${ings}</ul><p class="acts"><a class="btn" href="/#/recette/${r.id}">Changer les quantités dans l'appli</a></p></section>
 <div class="suite">${r.steps.length ? `<section><h2>Préparation</h2><ol class="steps">${r.steps.map(s => `<li><span>${T(s)}</span></li>`).join('')}</ol></section>` : ''}
@@ -124,14 +132,15 @@ ${taste.length ? `<section><h2>Profil de goût</h2><dl class="taste">${taste.map
 </article>
 ${pgLinks('Variantes', 'variantes', vars)}
 ${pgLinks('Dans le même esprit', 'proches', near)}`;
-  return pgPage({ path: pgPath(r), title, desc, img, body, ld, color: r.color, app: {
+  return pgPage({ path: pgPath(r), title, desc, img, body, ld, color: r.color, cm: r.community ? r.id : '', app: {
     h: 'Et avec ce que contient déjà le bar ?', p: "L'appli Zeste indique les cocktails réalisables avec les bouteilles présentes, ceux auxquels il ne manque qu'un ingrédient, et prépare la liste de courses. Gratuite, sans publicité et sans inscription.",
     href: `/#/recette/${r.id}`, b: 'Ouvrir cette recette dans Zeste' } });
 }
 
 function pgIndex(recs) {
   const by = new Map(PG_RAYONS.map(k => [k, []]));
-  recs.forEach(r => by.get(pgRayon(r)).push(r));
+  by.set('Créations des membres', []);
+  recs.forEach(r => by.get(r.community ? 'Créations des membres' : pgRayon(r)).push(r));
   const rayons = [...by].filter(([, l]) => l.length).map(([k, l]) => [k, l.slice().sort(byRecName)]), slug = k => norm(k).replace(/[^a-z]+/g, '-');
   const body = `<div class="intro"><h1>Recettes de cocktails</h1><p>${recs.length} recettes en français, avec les dosages, le verre et la préparation : les classiques, leurs variantes et des cocktails sans alcool.</p>
 <nav class="jump" aria-label="Alcools">${rayons.map(([k, l]) => `<a href="#${slug(k)}">${T(k)} <span>${l.length}</span></a>`).join('')}</nav></div>
@@ -146,12 +155,12 @@ ${rayons.map(([k, l]) => `<section><h2 id="${slug(k)}">${T(k)}</h2><ul class="na
 /* Tout ce que generer.mjs écrit : pages, photos à recadrer, dessins à convertir, dates pour le plan du site. */
 function pagesRecettes() {
   S = seed();
-  const recs = RECIPES.filter(r => /^[a-z0-9-]+$/.test(r.id) && r.ings.length && !r.community);
+  const recs = RECIPES.filter(r => /^[a-z0-9-]+$/.test(r.id) && r.ings.length);
   const bg = r => mixHex(okColor(r.color), CARD.s2, .2);
   return {
     list: pgIndex(recs),
     recipes: recs.map(r => ({
-      id: r.id, html: pgRecipe(r), photo: okPhoto(r.photo), py: +r.photoPy || 0, at: ((CAT_ROWS && CAT_ROWS.recipes.find(x => x.id === r.id)) || {}).updated_at || '',
+      id: r.id, html: pgRecipe(r), photo: okPhoto(r.photo), py: +r.photoPy || 0, at: ((r.community ? CM.rows : CAT_ROWS ? CAT_ROWS.recipes : []).find(x => x.id === r.id) || {}).updated_at || '',
       svg: okPhoto(r.photo) ? '' : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" color="${CARD.fg}"><rect width="1200" height="630" fill="${bg(r)}"/>${glassSVG(r.glass, okColor(r.color), r.garn, r.rim).replace('<svg class="glass"', '<svg x="396" y="45" width="408" height="533"')}</svg>`
     }))
   };

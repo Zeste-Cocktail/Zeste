@@ -25,7 +25,7 @@ for (const [id, h] of [...pages, ['/recettes/', lire('recettes/index.html')]]) {
   if (d.length < 40 || d.length > 160) soucis.push(`${id} : description de ${d.length} caractères`);
   if (un(h, /<link rel="canonical" href="(.*?)">/) !== 'https://zeste-cocktail.fr' + adr) soucis.push(`${id} : adresse canonique`);
   if (/undefined|NaN|\[object|null/.test(h.slice(h.indexOf('<body')))) soucis.push(`${id} : valeur vide affichée`);
-  if ((h.match(/<h1/g) || []).length !== 1) soucis.push(`${id} : un seul titre h1`);
+  if ((h.slice(h.indexOf('<body')).match(/<h1/g) || []).length !== 1) soucis.push(`${id} : un seul titre h1`);
   for (const [, u] of h.matchAll(/(?:href|src)="(\/[^"]*)"/g)) if (!existe(u)) soucis.push(`${id} : lien mort ${u}`);
   const og = un(h, /<meta property="og:image" content="https:\/\/zeste-cocktail\.fr(.*?)">/); if (!og || !existe(og)) soucis.push(`${id} : image d'aperçu absente`);
   let l; try { l = lds(h); } catch (e) { soucis.push(`${id} : JSON-LD illisible`); continue; }
@@ -39,7 +39,6 @@ ok(!soucis.length, `${soucis.length} souci(s) dans les pages :\n  ${soucis.slice
 const plan = [...lire('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
 ok(plan.length === ids.length + 2 && ids.every(id => plan.includes(`https://zeste-cocktail.fr/recette/${id}/`)), `plan du site complet (${plan.length})`);
 ok(/Sitemap: https:\/\/zeste-cocktail\.fr\/sitemap\.xml/.test(lire('robots.txt')) && !/Disallow: \/\S*/.test(lire('robots.txt')), 'robots.txt : tout est ouvert, plan indiqué');
-ok(!/cm-/.test(plan.join()), 'aucune création de membre dans les pages');
 
 // ---------- Serveur (comme GitHub Pages) ----------
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -84,10 +83,31 @@ const ouverte = p => p.waitForFunction(() => typeof sheetState !== 'undefined' &
 // ---------- Recettes sans page, adresses inconnues ----------
 {
   const c = await ctx(), p = await c.newPage();
-  await p.goto(S + 'recette/cm-0123456789abcdef/').catch(() => { }); await p.waitForURL(u => u.pathname === '/', { timeout: 8000 }).catch(() => { });
+  await p.goto(S + 'recette/cm-zzzzz99999/').catch(() => { }); await p.waitForURL(u => u.pathname === '/', { timeout: 8000 }).catch(() => { });
   ok(new URL(p.url()).pathname === '/' && await p.waitForFunction(() => /Lien non reconnu/.test((document.querySelector('#toast') || {}).textContent || ''), null, { timeout: 8000 }).then(() => true, () => false), "recette sans page : l'appli prend le relais");
   await c.close(); const d = await ctx(), q = await d.newPage(); const r = await q.goto(S + 'nimporte/quoi');
   ok(r.status() === 404 && /Page introuvable/.test(await q.textContent('h1')) && await q.locator('a[href="/recettes/"]').count() === 1, 'adresse inconnue : page 404 avec des liens'); await d.close();
+}
+
+// ---------- Créations publiées par les membres (community_recipes.json de CATALOGUE : la première est piégée et signée) ----------
+const cms = ids.filter(i => i.startsWith('cm-'));
+if (cms.length) {
+  const id = cms[0], h = pages.get(id), nom = JSON.parse(fs.readFileSync(path.join(process.env.CATALOGUE, 'community_recipes.json'))).find(x => x.id === id).author_name;
+  ok(/Créations des membres/.test(lire('recettes/index.html')) && plan.some(u => u.includes(id)), 'créations des membres dans la liste et le plan');
+  ok(!h.slice(0, h.indexOf('<body')).includes(nom), 'nom affiché absent du titre, de la description et des données schema.org');
+  const ouvre = async (rep, code = 200) => {
+    const c = await ctx(), p = await c.newPage(); p.piege = false; p.on('dialog', d => { p.piege = true; d.dismiss(); }); const err = []; p.on('pageerror', e => err.push(e.message));
+    await p.route('https://*.supabase.co/**', r => rep === null ? r.abort() : r.fulfill({ status: code, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(rep) }));
+    await p.goto(S + `recette/${id}/`); await wait(250);
+    const o = await p.evaluate(() => ({ h1: document.querySelector('h1').textContent, qui: [...document.querySelectorAll('.qui')].map(x => x.textContent).join('|'), noindex: !!document.querySelector('meta[name=robots][content=noindex]'), ld: document.querySelectorAll('script[type="application/ld+json"]').length, img: document.querySelectorAll('main img[src="x"], main script, main iframe').length }));
+    await c.close(); return { ...o, piege: p.piege, err };
+  };
+  let o = await ouvre([{ author_name: nom }]); ok(o.qui.includes('Création de ' + nom) && !o.noindex && !o.piege && !o.img && !o.err.length, `création publiée, champs piégés sans effet (${JSON.stringify(o)})`);
+  o = await ouvre([]); ok(o.h1 === 'Recette retirée' && o.noindex && !o.ld, 'création retirée : la page le dit aussitôt et sort des moteurs');
+  o = await ouvre([{ author_name: 'Autre Nom' }]); ok(o.qui.includes('Création de Autre Nom') && !o.qui.includes(nom), `nouveau nom affiché aussitôt (${o.qui})`);
+  o = await ouvre([{ author_name: null }]); ok(/Création d'un ancien membre/.test(o.qui) && !o.qui.includes(nom), `compte supprimé : plus de nom (${o.qui})`);
+  o = await ouvre(null); ok(o.qui.includes(nom) && !o.noindex, 'base injoignable : la page reste');
+  o = await ouvre({ message: 'erreur' }, 500); ok(o.qui.includes(nom) && !o.noindex, 'erreur de la base : la page reste');
 }
 
 // ---------- Avec l'appli (service worker), liens anciens et nouveaux, hors ligne ----------
@@ -101,7 +121,7 @@ ok(await p.evaluate(async () => { for (const k of await caches.keys()) for (cons
 await p.goto(S); await p.waitForFunction(() => document.querySelector('#view').children.length > 0);
 
 // Les quantités, noms et étapes des pages sont ceux des fiches (même catalogue des deux côtés : celui de data.js, ou les fichiers de CATALOGUE).
-if (process.env.CATALOGUE) await p.evaluate(j => { applyCatalog({ stamp: 'test', ...JSON.parse(j) }); S = seed(); render(); }, JSON.stringify(Object.fromEntries(['recipes', 'ingredients', 'collections', 'preps'].map(t => [t, JSON.parse(fs.readFileSync(path.join(process.env.CATALOGUE, t + '.json')))]))));
+if (process.env.CATALOGUE) await p.evaluate(j => { const c = JSON.parse(j); CM.rows = c.membres; CM.stamp = 'test'; applyCatalog({ stamp: 'test', ...c }); S = seed(); render(); }, JSON.stringify({ ...Object.fromEntries(['recipes', 'ingredients', 'collections', 'preps'].map(t => [t, JSON.parse(fs.readFileSync(path.join(process.env.CATALOGUE, t + '.json')))])), membres: cms.length ? JSON.parse(fs.readFileSync(path.join(process.env.CATALOGUE, 'community_recipes.json'))) : [] }));
 const cmp = await p.evaluate(async ids => {
   const net = s => s.replace(/\s+/g, ' ').trim(), diff = []; let n = 0;
   for (const id of ids) {
@@ -119,7 +139,7 @@ else console.log(`(sans CATALOGUE, comparaison indicative : ${cmp.n} pages ident
 
 // ---------- Partage ----------
 const l = await p.evaluate(async () => {
-  const br = S.recipes.find(x => x.id === 'bramble'), perso = { ...br, id: 'perso1', src: 'user' }, cm = { ...br, id: 'cm-0123456789abcdef', community: true }; BUILTIN.set(cm.id, cm);
+  const br = S.recipes.find(x => x.id === 'bramble'), perso = { ...br, id: 'perso1', src: 'user' }, cm = { ...br, id: 'cm-abcde12345', community: true }; BUILTIN.set(cm.id, cm);
   const textes = [], f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t) { textes.push(t); return f.apply(this, arguments); };
   const pied = async r => { textes.length = 0; await drawCard(r); return textes.filter(t => /zeste-cocktail\.fr/.test(t)).join('|'); };
   const long = S.recipes.slice().sort((a, b) => b.id.length - a.id.length)[0], o = { br: shareLink(br), cm: shareLink(cm), perso: isShared(perso), pbr: await pied(br), pperso: await pied(perso), pcm: await pied(cm), long: long.id, plong: await pied(long) };
@@ -127,10 +147,10 @@ const l = await p.evaluate(async () => {
   return { ...o, party: typeof partyLink === 'function' ? partyLink('abc') : '' };
 });
 ok(l.br === S + 'recette/bramble/', `lien partagé vers la page de la recette (${l.br})`);
-ok(l.cm === S + '#/recette/cm-0123456789abcdef', `recette d'un membre : lien vers l'appli (${l.cm})`);
+ok(l.cm === S + 'recette/cm-abcde12345/', `création d'un membre : lien vers sa page (${l.cm})`);
 ok(l.perso === false, 'recette personnelle : pas de lien');
 ok(l.pbr === 'zeste-cocktail.fr/recette/bramble', `fiche image : adresse de la recette (${l.pbr})`);
-ok(l.pperso === 'zeste-cocktail.fr' && l.pcm === 'zeste-cocktail.fr', `fiche image d'une création : adresse du site (${l.pperso}, ${l.pcm})`);
+ok(l.pperso === 'zeste-cocktail.fr' && l.pcm === 'zeste-cocktail.fr/recette/cm-abcde12345', `fiche image d'une création : adresse du site, ou de sa page si elle est publiée (${l.pperso}, ${l.pcm})`);
 ok(l.plong === 'zeste-cocktail.fr/recette/' + l.long || l.plong === 'zeste-cocktail.fr', `fiche image : adresse jamais coupée (${l.plong})`);
 ok(l.party.startsWith(S + '#/party/'), `lien de party inchangé (${l.party})`);
 
