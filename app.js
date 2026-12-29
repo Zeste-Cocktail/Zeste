@@ -1690,6 +1690,7 @@ function renderPrivacy(m) {
     <p>Chaque compte peut s'y opposer à tout moment, dans Données › Compte : la case « Compter les étoiles et le carnet de ce compte dans les tendances » se décoche, et le calcul de la nuit suivante ne le compte plus.</p>`)}
   ${sec('audience', "Mesure d'audience", `<p>Pour savoir combien de personnes utilisent Zeste, combien de temps, quels écrans servent et si l'on y revient, chaque écran ou fenêtre ouvert est compté par Umami, avec des données stockées dans l'Union européenne. Partent seulement : le nom de l'écran (« bar », « recette »… jamais quelle recette, ni le contenu de l'appli, ni un lien de party), la langue, la taille de l'écran, le navigateur, le système, le type d'appareil, le pays (déduit de l'adresse IP), le site d'où vient la visite et si l'appli est installée.</p>
     <p>Aucun cookie n'est déposé et rien n'est lié au compte. L'adresse IP n'est pas conservée : Umami s'en sert, avec le navigateur, pour calculer un identifiant de visiteur haché qui change chaque mois et ne permet pas de retrouver qui que ce soit. Seuls des totaux sont consultés. Le réglage « Ne pas me pister » (Do Not Track) du navigateur est respecté.</p>
+    <p>Les pages de recettes du site (celles que proposent les moteurs de recherche) sont comptées de la même façon, sans dire quelle recette est lue.</p>
     <p class="hint">Les appareils de l'équipe (administration, modération) ne sont jamais comptés.</p>
     <div id="aud-panel">${audPanelHTML()}</div>`)}
   ${sec('', 'Pourquoi, et sur quelle base', `<ul class="plain">
@@ -2212,11 +2213,14 @@ function openDetail(id, keep, back) {
 }
 
 /* ---------- partage : lien et fiche image ----------
-   Tout ce qui concerne le format des liens tient dans shareLink (fabrication) et linkedId (lecture) : l'adresse du site n'est
-   écrite nulle part, elle vient de la page en cours. Seules les recettes du catalogue ont un lien : une recette personnelle
-   n'existe que sur l'appareil de son auteur (ce sera possible avec les comptes). */
+   Tout ce qui concerne le format des liens tient dans shareLink (fabrication) et linkedId (lecture). Une recette du catalogue a sa page
+   (/recette/<id>/, scripts/pages/) sur le site public : lisible sans l'appli, avec sa photo dans l'aperçu du lien ; sur un appareil qui a
+   l'appli, le service worker ouvre la fiche. Ailleurs (site d'essai), et pour une recette publiée par un membre, qui n'a pas de page,
+   le lien ouvre l'appli : « #/recette/<id> », la forme de tous les liens d'avant la 1.0, toujours reconnue.
+   Une recette personnelle n'a pas de lien : elle n'existe que sur l'appareil ou le compte de son auteur. */
 const isShared = r => BUILTIN.has(r.id);
-const shareLink = r => location.origin + location.pathname + '#/recette/' + encodeURIComponent(r.id);
+const hasPage = r => location.origin + '/' === NEW_SITE && isShared(r) && !r.community && /^[a-z0-9-]+$/.test(r.id);
+const shareLink = r => hasPage(r) ? `${NEW_SITE}recette/${r.id}/` : location.origin + location.pathname + '#/recette/' + encodeURIComponent(r.id);
 function linkedId() {
   const m = /^#\/recette\/([^/?&#]+)/.exec(location.hash); if (!m) return null;
   try { return decodeURIComponent(m[1]); } catch (e) { return ''; }
@@ -2373,8 +2377,10 @@ async function drawCard(r, dark) {
   ctx.save(); ctx.translate(M, fy - 37); ctx.scale(1.9, 1.9); ctx.strokeStyle = C.fg; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.stroke(new Path2D('M3 5h18L12 15z')); ctx.stroke(new Path2D('M12 15v6M8 21h8')); ctx.restore();
   ctx.font = `600 46px ${FZ}`; ctx.fillStyle = C.fg; ctx.fillText('Zeste Cocktail', M + 56, fy);
-  const site = (location.host + location.pathname).replace(/(index\.html)?$/, '').replace(/\/$/, '');
-  ctx.font = `600 26px ${FB}`; ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, site, cw - 420), W - M, fy - 3); ctx.textAlign = 'left';
+  // Adresse à recopier : celle de la recette quand elle a sa page et qu'elle tient en entier, sinon celle du site.
+  const home = (location.host + location.pathname).replace(/(index\.html)?$/, '').replace(/\/$/, ''), page = hasPage(r) ? shareLink(r).replace(/^https:\/\/|\/$/g, '') : '';
+  const fits = page && [26, 24, 22, 20].find(n => { ctx.font = `600 ${n}px ${FB}`; return ctx.measureText(page).width <= cw - 400; });
+  ctx.font = `600 ${fits || 26}px ${FB}`; ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.fillText(fits ? page : fitText(ctx, home, cw - 420), W - M, fy - 3); ctx.textAlign = 'left';
   if (!na) { ctx.font = `400 21px ${FB}`; ctx.fillText("L'abus d'alcool est dangereux pour la santé. À consommer avec modération.", M, fy + 46); }
   return cv;
 }

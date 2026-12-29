@@ -1,7 +1,7 @@
 # Déploiement
 
 Zeste est un site statique publié sur GitHub Pages par le workflow « Mise en ligne » (`.github/workflows/mise-en-ligne.yml`),
-à chaque poussée sur `main` (bouton « Run workflow » aussi). Réglage GitHub nécessaire : Settings › Pages › Build and deployment ›
+à chaque poussée sur `main` et chaque nuit (bouton « Run workflow » aussi). Réglage GitHub nécessaire : Settings › Pages › Build and deployment ›
 Source : « GitHub Actions ». Le domaine `zeste-cocktail.fr` est gardé dans ces réglages (le fichier `CNAME` est aussi publié).
 
 Le dépôt garde les sources lisibles : la minification se fait au moment du déploiement, jamais dans les fichiers du dépôt,
@@ -20,6 +20,25 @@ et le développement ne demande aucune étape de construction.
 
 Pour voir la version minifiée en local : `scripts/construire-site.sh /tmp/site`, puis servir `/tmp/site`.
 Les tests se lancent sur les sources du dépôt (`tests/nouveautes/audience.mjs` lit le texte de `sw.js`, que la minification change).
+
+## Pages de recettes
+
+`scripts/pages/generer.mjs`, lancé par `construire-site.sh`, ajoute au site construit une page par recette du catalogue
+(`/recette/<id>/`), la liste (`/recettes/`) et `sitemap.xml`. Elles servent aux moteurs de recherche et aux aperçus de liens ;
+rien de tout cela n'est dans le dépôt ni chargé par l'appli.
+
+- Les scripts de l'appli tournent dans un faux navigateur, avec le catalogue en ligne : quantités, noms, verres et crédits
+  sont ceux des fiches. Le HTML est dans `scripts/pages/modele.js`, le style dans `scripts/pages/pages.css` (recopié dans chaque page).
+- Chaque page porte ses données `Recipe` (schema.org) et sa propre image d'aperçu : la photo recadrée en 4:3, ou le dessin du verre.
+  Jamais de note inventée. Les photos passent par `sharp` (version figée dans `construire-site.sh`).
+- Le site est refait chaque nuit pour suivre les recettes ajoutées ou corrigées dans la base. Si la base ne répond pas, la construction
+  de la nuit échoue et le site en place reste ; après une poussée sur `main`, le catalogue de `data.js` sert de secours.
+- Une recette sans page (ajoutée dans la journée, ou publiée par un membre) : `404.html` ouvre sa fiche dans l'appli. Les créations
+  de membres n'ont pas de page : un retrait doit être immédiat, pas attendre une nuit et les moteurs de recherche.
+- Sur un appareil qui a déjà l'appli, `sw.js` ouvre la fiche au lieu de la page, même hors ligne.
+
+À la première mise en ligne : ajouter `zeste-cocktail.fr` dans Google Search Console (validation par une entrée TXT chez OVH), puis y donner
+`https://zeste-cocktail.fr/sitemap.xml`.
 
 ## Publier une nouvelle version
 

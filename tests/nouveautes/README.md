@@ -121,3 +121,13 @@ notes et couleurs passent toujours. Un nouveau champ affiché s'ajoute à l'éta
 ```sh
 PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/champs-pieges.mjs
 ```
+
+`pages-recettes.mjs` : pages de recettes, liens partagés et hors ligne, sur le site construit et servi à l'adresse `https://zeste-cocktail.fr`
+(nom redirigé vers le test, certificat provisoire : `openssl` nécessaire). Chaque page est comparée à la fiche de l'appli ; titres et
+descriptions uniques, liens et images présents, données schema.org, 404, anciens liens « #/recette/… », service worker, adresse sur la
+fiche image, lien de party.
+
+```sh
+CATALOGUE=<dossier des tables en JSON> scripts/construire-site.sh /tmp/site
+SITE=/tmp/site CATALOGUE=<même dossier> PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/pages-recettes.mjs
+```

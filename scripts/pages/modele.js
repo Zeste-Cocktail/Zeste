@@ -1,0 +1,158 @@
+/* Pages de recettes : le HTML de chaque page. Ce fichier est lu par generer.mjs dans le même contexte que l'appli, après app.js :
+   il se sert donc de ses fonctions (quantités, noms, verres, crédits), et une page dit toujours la même chose que la fiche.
+   Rien ici n'est chargé par l'appli. Toutes les données passent par T (échappement et espaces insécables). */
+const PG_SITE = 'https://zeste-cocktail.fr';
+const PG_UMAMI = '0ec02475-bbc2-4c43-8b4d-1d2ed3aba48b';
+const T = s => esc(zZ(s).replace(PUNCT, NBSP));
+const pgPath = r => `/recette/${r.id}/`;
+const pgLow = s => s.charAt(0).toLowerCase() + s.slice(1);
+const pgCut = (s, n) => s.length <= n ? s : s.slice(0, n - 1).replace(/[\s,;:]+\S*$/, '') + '…';
+/* JSON-LD : « < » écrit \u003c, pour qu'aucun texte ne puisse fermer la balise script. */
+const pgLD = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
+const pgLogo = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18L12 15z"/><path d="M12 15v6M8 21h8"/></svg>';
+const pgLegal = "L'abus d'alcool est dangereux pour la santé, à consommer avec modération.";
+const pgYield = r => servCfg(r).fmt(servCfg(r).base);
+const pgAlc = r => { const a = estAbv(r); return isNA(r) ? 'Sans alcool' : a == null ? '' : `Environ ${a} % vol.`; };
+/* Une ligne d'ingrédient en une phrase, pour les moteurs de recherche. */
+const pgIng = row => zZ(`${fmtQty(row, 1)} ${rowName(row)}`.trim()) + (row.opt ? ' (facultatif)' : '');
+
+/* Alcools de base, dans l'ordre de la liste. Une recette va dans le premier rayon qui correspond à ce qui apporte l'alcool. */
+const PG_RAYONS = ['Gin', 'Rhum', 'Vodka', 'Whisky', 'Tequila et mezcal', 'Cognac et brandy', 'Vins, bulles et vermouths', 'Liqueurs et autres alcools', 'Sans alcool'];
+function pgRayon(r) {
+  if (isNA(r)) return 'Sans alcool';
+  let best = null, max = 0;
+  const alc = {};
+  r.ings.forEach(row => {
+    const i = S.ings[row.id]; if (!i || !(+i.abv > 0) || row.opt) return;
+    const ml = row.unit === 'à compléter' ? 90 : (ML[row.unit] != null ? qMid(row) * ML[row.unit] : 0);
+    const t = norm([i.sub, i.cat, i.name].join(' '));
+    const k = i.fam === 'Spiritueux' ? (/\bgin\b/.test(t) ? 'Gin' : /rhum|cachaca/.test(t) ? 'Rhum' : /vodka/.test(t) ? 'Vodka' : /whisk|bourbon|rye|scotch/.test(t) ? 'Whisky'
+      : /tequila|mezcal/.test(t) ? 'Tequila et mezcal' : /cognac|brandy|armagnac|calvados|pisco/.test(t) ? 'Cognac et brandy' : 'Liqueurs et autres alcools')
+      : /vin|champagne|prosecco|cremant|vermouth|porto|xeres|sherry|cava|lillet/.test(norm(i.fam + ' ' + t)) ? 'Vins, bulles et vermouths' : 'Liqueurs et autres alcools';
+    alc[k] = (alc[k] || 0) + ml * i.abv / 100;
+  });
+  Object.entries(alc).forEach(([k, v]) => { if (v > max) { max = v; best = k; } });
+  return best || 'Liqueurs et autres alcools';
+}
+
+function pgPage({ path, title, desc, img, body, ld, app, color, type }) {
+  const url = PG_SITE + path;
+  return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="${type || 'article'}">
+<meta property="og:site_name" content="Zeste Cocktail">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="${url}">
+<meta property="og:title" content="${esc(title.replace(/ \| Zeste Cocktail$/, ''))}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${PG_SITE}${img.src}">
+<meta property="og:image:width" content="${img.w}">
+<meta property="og:image:height" content="${img.h}">
+<meta property="og:image:alt" content="${esc(img.alt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F4F2F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131113" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/karla-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/big-shoulders-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>${PG_CSS}</style>
+${ld.map(pgLD).join('\n')}
+<!-- Mesure d'audience sans cookie : la page compte sous un nom général (jamais la recette), et le refus choisi dans l'appli s'applique ici. -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="${PG_UMAMI}" data-auto-track="false" data-domains="zeste-cocktail.fr" data-exclude-search="true" data-exclude-hash="true" data-do-not-track="true"></script>
+<script>addEventListener('load',function(){try{if(!window.umami||localStorage.getItem('umami.disabled'))return;var r=document.referrer&&new URL(document.referrer);umami.track(function(p){return Object.assign({},p,{url:'/page/${path === '/recettes/' ? 'liste' : 'recette'}',title:'',referrer:r&&r.origin!==location.origin?r.origin:'',tag:'page'})})}catch(e){}})</script>
+</head>
+<body${color ? ` style="--c:${okColor(color)}"` : ''}>
+<header class="top"><div class="w"><a class="brand" href="/">${pgLogo}Zeste</a><nav aria-label="Site"><a href="/recettes/">Toutes les recettes</a></nav></div></header>
+<main class="w">
+${body}
+<aside class="app"><h2>${T(app.h)}</h2><p>${T(app.p)}</p><p class="acts"><a class="btn primary" href="${app.href}">${app.b}</a></p></aside>
+</main>
+<footer class="w"><p>${pgLegal}</p><p>Zeste Cocktail s'adresse aux personnes majeures. <a href="/">Ouvrir l'appli</a> · <a href="/recettes/">Toutes les recettes</a> · <a href="mailto:${ZESTE_CONTACT}">Contact</a></p><p>Mentions légales et confidentialité${NBSP}: dans l'appli, page Données. Aucun cookie, et une mesure d'audience anonyme qui se refuse au même endroit.</p></footer>
+</body>
+</html>
+`;
+}
+
+const pgLinks = (t, id, list) => list.length ? `<section><h2 id="${id}">${t}</h2><ul class="links">${list.map(v => `<li style="--c:${okColor(v.color)}"><a href="${pgPath(v)}">${glassSVG(v.glass, okColor(v.color), v.garn, v.rim)}<span>${T(v.name)}<small>${T([...new Set(v.ings.filter(x => !x.opt).map(rowName))].slice(0, 3).join(', '))}</small></span></a></li>`).join('')}</ul></section>` : '';
+
+function pgRecipe(r) {
+  const gl = garnLabel(r), par = parentOf(r), vars = allVariantsOf(r), near = nearTo(r, 6), photo = okPhoto(r.photo), alc = pgAlc(r), c = r.photoCredit;
+  const main = r.ings.filter(x => !x.opt).map(pgIng), src = sourceURL(r);
+  const kind = isNA(r) ? 'recette du cocktail sans alcool' : 'recette du cocktail';
+  const title = `${zZ(r.name)}${/cocktail/i.test(r.name) ? (isNA(r) ? ' : recette sans alcool' : ' : la recette') : ' : ' + kind} | Zeste Cocktail`;
+  const desc = pgCut(`${zZ(r.name)} : ${main.join(', ')}. ${r.method}, ${pgLow(r.glass)}. ${alc}`.replace(/\s+/g, ' ').trim(), 158);
+  const img = { src: `${pgPath(r)}${photo ? 'photo.jpg' : 'apercu.png'}`, w: photo ? 800 : 1200, h: photo ? 600 : 630, alt: photo ? `Photo du cocktail ${r.name}` : `Dessin du cocktail ${r.name}` };
+  const notes = zZ(r.note || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const facts = [['Méthode', r.method + (isEasy(r) ? ' · Facile' : '')], ['Verre', r.glass], ['Garniture', gl || 'Aucune'], ...(r.rim ? [['Bord du verre', rimLabel(r.rim)]] : []), ...(alc ? [['Degré estimé', alc]] : []), ['Quantité', pgYield(r)]];
+  const ings = r.ings.map(row => {
+    const ing = S.ings[row.id], info = [];
+    if (row.tip) info.push(row.tip);
+    if (row.sub && ing) info.push(`Tout « ${ing.cat} » convient`);
+    if (row.alts && row.alts.length) info.push('Ou : ' + row.alts.map(a => altTxt(a, 1)).join(' ; '));
+    return `<li><span class="q">${T(fmtQty(row, 1))}</span><span class="nm">${T(rowName(row))}${row.opt ? ' <em>facultatif</em>' : ''}${info.map(x => `<small>${T(x)}</small>`).join('')}</span></li>`;
+  }).join('');
+  const taste = TASTE.filter(([k]) => r.flavor && r.flavor[k] != null);
+  const ld = [{
+    '@context': 'https://schema.org', '@type': 'Recipe', name: zZ(r.name), url: PG_SITE + pgPath(r), inLanguage: 'fr', image: [PG_SITE + img.src], description: desc,
+    author: { '@type': 'Organization', name: 'Zeste Cocktail', url: PG_SITE + '/' },
+    recipeCategory: isNA(r) ? 'Cocktail sans alcool' : 'Cocktail', recipeYield: pgYield(r),
+    ...(r.tags.length ? { keywords: r.tags.join(', ') } : {}),
+    recipeIngredient: r.ings.map(pgIng),
+    ...(r.steps.length ? { recipeInstructions: r.steps.map(s => ({ '@type': 'HowToStep', text: zZ(s) })) } : {})
+  }, {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Recettes', item: PG_SITE + '/recettes/' }, { '@type': 'ListItem', position: 2, name: zZ(r.name), item: PG_SITE + pgPath(r) }]
+  }];
+  const body = `<article>
+<div class="hero"><div class="pic">${photo ? `<img src="${img.src}" width="800" height="600" alt="${esc(img.alt)}">` : glassSVG(r.glass, okColor(r.color), r.garn, r.rim)}</div>${photo && c && c.by ? `<p class="credit">Photo${NBSP}: ${creditWho(c)}${c.lic ? ' · ' + licHTML(c.lic) + ', recadrée' : ''}</p>` : ''}</div>
+<div class="head"><p class="orig">${src ? `<a href="${esc(src)}" rel="noopener noreferrer">${T(origLabel(r))}</a>` : T(origLabel(r))}</p><h1>${T(r.name)}</h1>${r.subtitle ? `<p class="subtitle">${T(r.subtitle)}</p>` : ''}${par ? `<p>Variante de <a href="${pgPath(par)}">${T(par.name)}</a></p>` : ''}
+<dl class="facts">${facts.map(([a, b]) => `<div><dt>${a}</dt><dd>${T(b)}</dd></div>`).join('')}</dl></div>
+<section class="ing"><h2>Ingrédients</h2><ul class="ings">${ings}</ul><p class="acts"><a class="btn" href="/#/recette/${r.id}">Changer les quantités dans l'appli</a></p></section>
+<div class="suite">${r.steps.length ? `<section><h2>Préparation</h2><ol class="steps">${r.steps.map(s => `<li><span>${T(s)}</span></li>`).join('')}</ol></section>` : ''}
+${notes.length ? `<section><h2>Notes</h2><ul class="notes">${notes.map(x => `<li>${T(x)}</li>`).join('')}</ul></section>` : ''}
+${taste.length ? `<section><h2>Profil de goût</h2><dl class="taste">${taste.map(([k, l]) => `<div><dt>${esc(l)}</dt><dd><span class="pips" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i${n <= r.flavor[k] ? ' class="on"' : ''}></i>`).join('')}</span><span>${esc(r.flavor[k])} sur 5</span></dd></div>`).join('')}</dl></section>` : ''}</div>
+</article>
+${pgLinks('Variantes', 'variantes', vars)}
+${pgLinks('Dans le même esprit', 'proches', near)}`;
+  return pgPage({ path: pgPath(r), title, desc, img, body, ld, color: r.color, app: {
+    h: 'Et avec ce que contient déjà le bar ?', p: "L'appli Zeste indique les cocktails réalisables avec les bouteilles présentes, ceux auxquels il ne manque qu'un ingrédient, et prépare la liste de courses. Gratuite, sans publicité et sans inscription.",
+    href: `/#/recette/${r.id}`, b: 'Ouvrir cette recette dans Zeste' } });
+}
+
+function pgIndex(recs) {
+  const by = new Map(PG_RAYONS.map(k => [k, []]));
+  recs.forEach(r => by.get(pgRayon(r)).push(r));
+  const rayons = [...by].filter(([, l]) => l.length).map(([k, l]) => [k, l.slice().sort(byRecName)]), slug = k => norm(k).replace(/[^a-z]+/g, '-');
+  const body = `<div class="intro"><h1>Recettes de cocktails</h1><p>${recs.length} recettes en français, avec les dosages, le verre et la préparation : les classiques, leurs variantes et des cocktails sans alcool.</p>
+<nav class="jump" aria-label="Alcools">${rayons.map(([k, l]) => `<a href="#${slug(k)}">${T(k)} <span>${l.length}</span></a>`).join('')}</nav></div>
+${rayons.map(([k, l]) => `<section><h2 id="${slug(k)}">${T(k)}</h2><ul class="names">${l.map(r => `<li style="--c:${okColor(r.color)}"><a href="${pgPath(r)}">${T(r.name)}</a></li>`).join('')}</ul></section>`).join('\n')}`;
+  return pgPage({ path: '/recettes/', title: `${recs.length} recettes de cocktails, avec et sans alcool | Zeste Cocktail`, type: 'website',
+    desc: `${recs.length} recettes de cocktails classées par alcool : gin, rhum, vodka, whisky, tequila… Dosages précis, verre, garniture et préparation étape par étape.`,
+    img: { src: '/icons/og.png', w: 1200, h: 630, alt: 'Zeste Cocktail' }, body,
+    ld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Recettes de cocktails', numberOfItems: recs.length, itemListElement: recs.slice().sort(byRecName).map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: PG_SITE + pgPath(r) })) }],
+    app: { h: 'Lesquels sont réalisables ce soir ?', p: "Dans l'appli Zeste, il suffit de cocher les bouteilles du bar : elle montre les cocktails possibles tout de suite, et ceux auxquels il ne manque qu'un ingrédient. Gratuite, sans publicité et sans inscription.", href: '/', b: 'Ouvrir Zeste' } });
+}
+
+/* Tout ce que generer.mjs écrit : pages, photos à recadrer, dessins à convertir, dates pour le plan du site. */
+function pagesRecettes() {
+  S = seed();
+  const recs = RECIPES.filter(r => /^[a-z0-9-]+$/.test(r.id) && r.ings.length && !r.community);
+  const bg = r => mixHex(okColor(r.color), CARD.s2, .2);
+  return {
+    list: pgIndex(recs),
+    recipes: recs.map(r => ({
+      id: r.id, html: pgRecipe(r), photo: okPhoto(r.photo), py: +r.photoPy || 0, at: ((CAT_ROWS && CAT_ROWS.recipes.find(x => x.id === r.id)) || {}).updated_at || '',
+      svg: okPhoto(r.photo) ? '' : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" color="${CARD.fg}"><rect width="1200" height="630" fill="${bg(r)}"/>${glassSVG(r.glass, okColor(r.color), r.garn, r.rim).replace('<svg class="glass"', '<svg x="396" y="45" width="408" height="533"')}</svg>`
+    }))
+  };
+}

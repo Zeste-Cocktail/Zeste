@@ -71,7 +71,9 @@ sinon l'appli installée ne le trouve pas hors ligne.
   dans une feuille (`sheetState`).
 - Chaque écran et chaque fiche ouverte est une entrée de l'historique (`pushNav`, `replaceNav`) : le bouton « retour » du téléphone
   revient à l'écran précédent, et ne quitte l'appli que depuis l'accueil.
-- Liens partagés : `#/recette/<id>` (lu par `openLinked` dans `app.js`) et `#/party/<jeton>` (lien d'invitation, lu par `party.js`),
+- Liens partagés : `/recette/<id>/` pour une recette du catalogue (page construite au déploiement, voir [deploiement.md](deploiement.md) ;
+  `sw.js` la remplace par la fiche si l'appli est là), `#/recette/<id>` ailleurs et dans tous les liens d'avant la 1.0 (lu par `openLinked`
+  dans `app.js`, à garder), et `#/party/<jeton>` (lien d'invitation, lu par `party.js`),
   retirés de l'adresse aussitôt lus.
 - Les clics passent par un écouteur délégué (`data-act` sur les boutons), dans la partie « événements » d'`app.js`.
 

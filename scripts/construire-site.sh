@@ -9,6 +9,7 @@
 set -euo pipefail
 
 ESBUILD_VERSION=0.28.2
+SHARP_VERSION=0.35.6      # recadrage des photos des pages de recettes
 RACINE="$(cd "$(dirname "$0")/.." && pwd)"
 SORTIE="${1:-$RACINE/_site}"
 case "$SORTIE" in /*) ;; *) SORTIE="$PWD/$SORTIE" ;; esac
@@ -36,11 +37,20 @@ for f in "$SORTIE"/*.js; do JS+=("$f"); done
 "${ESBUILD[@]}" "$SORTIE/app.css" --minify --charset=utf8 --legal-comments=none \
   --banner:css="$BANDEAU" --outfile="$SORTIE/app.css" --allow-overwrite --log-level=warning
 
+# Une page par recette (/recette/<id>/), la liste (/recettes/) et le plan du site, pour les moteurs de recherche.
+OUTILS="$(mktemp -d)"
+trap 'rm -rf "$OUTILS"' EXIT
+npm install --prefix "$OUTILS" --silent --no-audit --no-fund --ignore-scripts "sharp@$SHARP_VERSION"
+NODE_PATH="$OUTILS/node_modules" node "$RACINE/scripts/pages/generer.mjs" "$SORTIE"
+
 # Garde-fous : les numéros de version doivent survivre à la minification (mises à jour de l'appli).
 grep -q "APP_VERSION=" "$SORTIE/app.js" || { echo "APP_VERSION absent de app.js minifié." >&2; exit 1; }
 grep -q "VERSION=\"zeste-" "$SORTIE/sw.js" || { echo "VERSION absente de sw.js minifié." >&2; exit 1; }
 [ -f "$SORTIE/CNAME" ] || { echo "CNAME absent du site." >&2; exit 1; }
 [ -f "$SORTIE/fonts/OFL.txt" ] || { echo "fonts/OFL.txt (licence des polices) absent du site." >&2; exit 1; }
+for f in 404.html robots.txt sitemap.xml recettes/index.html recette/negroni/index.html; do
+  [ -f "$SORTIE/$f" ] || { echo "$f absent du site." >&2; exit 1; }
+done
 # Chaque fichier gardé hors ligne par sw.js (ASSETS) doit être publié, sinon l'installation du service worker échoue.
 for a in $(grep -o "'[^']*'\|\"[^\"]*\"" "$RACINE/sw.js" | tr -d "'\"" | grep -E '\.(html|css|js|webmanifest|svg|png|woff2)$'); do
   [ -f "$SORTIE/$a" ] || { echo "$a (listé dans sw.js) absent du site." >&2; exit 1; }
