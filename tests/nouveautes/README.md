@@ -68,7 +68,7 @@ PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/credits.mj
 - Mise à jour : ancien jeu d'essai intact retiré (créations et verrerie gardées) ; une bouteille, une étoile, un avis ou une liste changés,
   ou le bandeau déjà fermé : tout est gardé. Une sauvegarde de l'ancien exemple restaurée reste telle quelle.
 - « Tout effacer » : confirmation, tout effacé (créations, verrerie comprises), gardé après rechargement.
-- Photos à vérifier (version 1.0) : les 25 connues du catalogue, plus dans le dépôt ; verre dessiné sans compte ou avec un compte
+- Photos à vérifier (version 1.0) : les 23 connues du catalogue, plus dans le dépôt ; verre dessiné sans compte ou avec un compte
   ordinaire (aucune lecture de l'espace privé), photo privée affichée en mode admin (blob:, jamais enregistrée) avec sa mention.
 
 ```sh
@@ -96,4 +96,28 @@ compte (champ e-mail prêt), « Passer la présentation », astuces (une fois ch
 
 ```sh
 PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/accueil.mjs
+```
+
+`recherche-filtre.mjs` vérifie le passage d'une recherche au filtre des ingrédients (« Sirop de cannelle ») avec la touche Entrée
+et avec la touche « Rechercher » d'un clavier de téléphone qui ne se signale pas comme Entrée (événement `search` du champ),
+sans doublon ni effet quand le champ est vidé.
+
+```sh
+PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/recherche-filtre.mjs
+```
+
+`zeste.mjs` : unité « Zeste » et majuscule de « Zeste » dans les textes (0.71.0).
+
+- Règles : « zeste(s) » des étapes, notes et garnitures prend la majuscule, pas « zester », « zesteur » ni « zestée » ;
+  « de pamplemousse », « d'orange » ; 1 Zeste / 2 Zestes, jamais de demi-Zeste en multipliant ou en ajustant au verre.
+- Recette saisie dans le formulaire (Pamplemousse, 1, Zeste) : enregistrée sur le fruit, fiche « 1 Zeste de pamplemousse »,
+  manquant sans pamplemousse dans le bar, disponible avec, nombre de verres, mode préparation, agrumes des courses (1/8 de fruit),
+  plus aucun « zeste » en minuscule dans le catalogue, ordinateur en thème sombre.
+
+`champs-pieges.mjs` (sécurité) : du HTML est glissé dans chaque champ d'une sauvegarde importée, puis de la vitrine d'un hôte
+de party, et tous les écrans sont dessinés : rien ne doit devenir un élément de la page. Vérifie aussi que les vraies photos,
+notes et couleurs passent toujours. Un nouveau champ affiché s'ajoute à l'état d'essai (`essai()`).
+
+```sh
+PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/champs-pieges.mjs
 ```

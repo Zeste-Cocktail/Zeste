@@ -28,8 +28,11 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preload" href="fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/karla-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/big-shoulders-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/pridi-latin-600-lettres.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Mesure d'audience sans cookie (audience.js) : rien ne part sans un appel de audScreen(), seulement sur zeste-cocktail.fr. -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="0ec02475-bbc2-4c43-8b4d-1d2ed3aba48b" data-auto-track="false" data-domains="zeste-cocktail.fr" data-exclude-search="true" data-exclude-hash="true" data-do-not-track="true"></script>
 </head>
 <body>
 
@@ -59,7 +62,7 @@
   <label class="slider" for="crop-zoom"><span>Zoom</span><input type="range" id="crop-zoom" min="0" max="1" step="0.001" value="0"><span></span></label>
   <div id="crop-cross-rows" class="crop-rows" hidden>
     <p class="flabel">Cadre portrait</p>
-    <label class="slider" for="crop-ch"><span>Hauteur</span><input type="range" id="crop-ch" min="600" max="1000" step="10" value="1000"><span></span></label>
+    <label class="slider" for="crop-ch"><span>Hauteur</span><input type="range" id="crop-ch" min="600" max="1067" step="1" value="1000"><span></span></label>
     <label class="slider" for="crop-px"><span>Gauche, droite</span><input type="range" id="crop-px" min="-1" max="1" step="0.01" value="0"><span></span></label>
     <label class="slider" for="crop-py"><span>Haut, bas</span><input type="range" id="crop-py" min="-1" max="1" step="0.01" value="0"><span></span></label>
   </div>
@@ -84,6 +87,7 @@
 <script src="accueil.js"></script>
 <script src="communaute.js"></script>
 <script src="tendances.js"></script>
+<script src="audience.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

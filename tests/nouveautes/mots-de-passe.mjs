@@ -37,7 +37,7 @@ ok(await p.evaluate(() => PW_COMMON.size) > 250, 'liste des mots de passe couran
 
 // ---------- inscription ----------
 await p.evaluate(() => navView('data')); await p.waitForSelector('#acc-pass');
-ok(/Pour créer un compte : 12 caractères au moins/.test(await p.$eval('#acc-panel', e => e.textContent)), 'formulaire : règle annoncée');
+ok(/Pour créer un compte\s: 12 caractères au moins/.test(await p.$eval('#acc-panel', e => e.textContent)), 'formulaire : règle annoncée');
 await p.fill('#acc-email', 'nouveau@exemple.fr'); await p.fill('#acc-pass', 'soleil2024!!');
 await p.click('[data-act="acc-signup"]'); await p.waitForTimeout(150);
 ok(/plus courants/.test(await p.$eval('#acc-err', e => e.textContent)) && !auth.length, 'inscription avec un mot de passe courant : refusée, rien envoyé');

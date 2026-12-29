@@ -119,7 +119,7 @@ function oldExample(d) {
   const rb = p.locator('[data-act="reset"]');
   ok((await rb.textContent()).trim() === 'Tout effacer', 'bouton « Tout effacer »');
   await rb.click(); await wait(150);
-  ok((await p.locator('[data-act="reset"]').textContent()).trim() === 'Confirmer : tout effacer', 'confirmation demandée');
+  ok((await p.locator('[data-act="reset"]').textContent()).replace(/\s/g, ' ').trim() === 'Confirmer : tout effacer', 'confirmation demandée');
   ok(await p.evaluate(() => S.owned.length) === 18, 'rien d\'effacé avant la confirmation');
   await p.locator('[data-act="reset"]').scrollIntoViewIfNeeded(); await p.screenshot({ path: OUT + '/tout-effacer.png' });
   await p.locator('[data-act="reset"]').click(); await wait(400);
@@ -140,7 +140,7 @@ const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDB
   const l0 = HITS.list, g0 = HITS.get;
   const p = await page('public');
   const names = await p.evaluate(() => reviewIds().map(id => [reviewName(id), PHOTOS[id]]));
-  ok(names.length === 25, `25 photos à vérifier connues du catalogue (${names.length})`);
+  ok(names.length === 23, `23 photos à vérifier connues du catalogue (${names.length})`);
   ok(names.every(([, f]) => !fs_exists(f)), 'leurs fichiers ne sont plus dans le dépôt');
   names.forEach(([n]) => STORE.set(n, { type: 'image/jpeg', body: JPEG }));
   const id = await p.evaluate(() => reviewIds()[0]);
@@ -162,7 +162,7 @@ const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDB
   ok(await p.evaluate(() => !JSON.stringify(realS()).includes('blob:')), 'aucune adresse blob: dans les données enregistrées');
   await p.evaluate(id => openDetail(id), id); await p.waitForSelector('.photo-flag');
   ok(/visible en mode admin seulement/.test(await p.textContent('.photo-flag')), 'fiche : mention « Photo à vérifier, visible en mode admin seulement »');
-  const loaded = await p.evaluate(() => new Promise(res => { const i = document.querySelector('.sheet img[src^="blob:"], img[src^="blob:"]'); if (!i) return res(false); if (i.complete) return res(i.naturalWidth > 0); i.onload = () => res(i.naturalWidth > 0); i.onerror = () => res(false); }));
+  const loaded = await p.evaluate(() => new Promise(res => { const i = [...document.querySelectorAll('img[src^="blob:"]')].find(x => x.closest('.sheet')); if (!i) return res(false); if (i.complete) return res(i.naturalWidth > 0); i.onload = () => res(i.naturalWidth > 0); i.onerror = () => res(false); }));
   ok(loaded, 'l\'image privée s\'affiche réellement');
   await p.screenshot({ path: OUT + '/fiche-admin-1-0.png' });
   ok(!(await p.locator('[data-act="photos-shelter"]').count()), 'à la 1.0, plus de bouton de mise à l\'abri');

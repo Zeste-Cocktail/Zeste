@@ -110,7 +110,15 @@ await lea.evaluate(() => {
   save();
 });
 await lea.evaluate(() => openDetail('r-lea3'));
-ok(!(await lea.$('#cm-sec')), 'recette d\'un autre barman : pas de « Publier pour tous »');
+ok(/Publication impossible.*quelqu'un d'autre/.test(await sec(lea)) && !(await lea.$('[data-act="cm-pub-open"]')), 'recette d\'un autre barman : pas de bouton, raison dite');
+await lea.evaluate(() => { S.recipes.push({ id: 'r-lea4', name: 'Renommée', origin: 'Original', by: 'me', ver: true, parent: 'margarita', method: 'Shaker', glass: 'Coupe', garn: '', garnish: '', rim: '', color: '#FFC21A', photo: '', flavor: {}, tags: [], ings: [{ id: 'vodka', qty: 4, unit: 'cl' }], steps: [], note: '' }); closeSheetRaw(); openDetail('r-lea4'); });
+ok(/Publication impossible.*ma version.*même renommée/.test(await sec(lea)) && !(await lea.$('[data-act="cm-pub-open"]')), 'ma version renommée : pas de bouton, raison dite');
+await lea.$eval('#cm-sec', e => e.scrollIntoView({ block: 'center' })); await shot(lea, '0-ma-version');
+await click(lea, '[data-act="new-variant"][data-id="r-lea4"]'); await lea.waitForSelector('#rf-name');
+ok(await lea.evaluate(() => $('#rf-parent').value === 'Margarita' && $('#rf-name').value === 'Margarita (variante)' && [...document.querySelectorAll('.f-ing')].some(i => /vodka/i.test(i.value))), 'variante d\'une ma version : rattachée à l\'original, contenu de la version');
+await lea.evaluate(() => { closeSheetRaw(); openDetail('margarita'); });
+ok(!(await lea.$('#cm-sec')), 'recette du catalogue : rien sur la publication');
+await lea.evaluate(() => { S.recipes = S.recipes.filter(r => r.id !== 'r-lea4'); save(); });
 await lea.evaluate(() => { closeSheetRaw(); openDetail('r-lea2'); });
 await click(lea, '[data-act="cm-pub-open"]'); await lea.waitForSelector('#cm-sec .warn');
 ok(/Sirop de Léa/.test(await sec(lea)) && !(await lea.$('[data-act="cm-pub-send"]')), 'ingrédient créé sur l\'appareil : publication bloquée, à remplacer');
@@ -119,6 +127,7 @@ ok(/Publier pour tous/.test(await sec(lea)), 'création perso : section « Publi
 await click(lea, '[data-act="cm-pub-open"]'); await lea.waitForSelector('#cm-name-pub');
 await lea.$eval('#cm-sec', e => e.scrollIntoView({ block: 'start' })); await shot(lea, '1-publier');
 ok(/sa photo/.test(await sec(lea)) && /licence gratuite, non exclusive/.test(await sec(lea)), 'récapitulatif : photo, licence accordée à Zeste');
+ok(/La photo n'est pas générée par, ou en partie par, une IA autre que pour un travail de retouche\./.test(await sec(lea)), 'certification : photo non générée par IA');
 await click(lea, '[data-act="cm-pub-send"]');
 ok(/2 à 30 caractères/.test(await errText(lea)), 'sans nom affiché : refusé (' + await errText(lea) + ')');
 await lea.fill('#cm-name-pub', 'Zeste officiel'); await click(lea, '[data-act="cm-pub-send"]');

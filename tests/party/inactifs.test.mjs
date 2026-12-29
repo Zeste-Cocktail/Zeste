@@ -62,7 +62,7 @@ ok(!warned.includes('sync@inact'), 'données synchronisées il y a 3 mois : pas 
 ok(!warned.includes('admin@inact'), 'admin : jamais averti');
 const mail = JSON.parse(sql(`select row_to_json(c) from net.calls c join zeste_compte.inactive i on i.request_id = c.id where i.user_id = '${LEA}'`));
 eq([mail.method, mail.url], ['POST', 'https://api.brevo.com/v3/smtp/email'], 'envoi par l\'API Brevo');
-eq(mail.headers['api-key'], 'xkeysib-test', 'clé Brevo lue dans le Vault');
+ok(mail.headers['api-key'] === 'xkeysib-test', 'clé Brevo lue dans le Vault'); // la clé n'est jamais affichée, même en cas d'échec
 eq([mail.body.to[0].email, mail.body.sender.email, mail.body.replyTo.email], ['lea@inact', 'noreply@zeste-cocktail.fr', 'contact@zeste-cocktail.fr'], 'destinataire, expéditeur, réponse à contact@');
 eq(mail.body.subject, 'Compte Zeste inactif : effacement prévu le 31 mars 2028', 'objet avec la date d\'effacement (30 jours plus tard)');
 ok(/effacé le 31 mars 2028/.test(mail.body.textContent) && /ouvrir Zeste avec ce compte/.test(mail.body.textContent) && /ancien membre/.test(mail.body.textContent), 'texte : date, comment garder le compte, recettes publiées');

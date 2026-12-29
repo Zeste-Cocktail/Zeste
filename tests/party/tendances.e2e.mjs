@@ -68,7 +68,7 @@ const made = (ids, at) => ids.map((id, i) => `('made', '${id}', ${30 - i}, null,
 // ---------- sans tendances : accueil comme avant ----------
 await refresh(anon);
 let t = await home(anon);
-ok(!/Les plus aimés|Préparés en ce moment/.test(t) && /Bientôt : les recettes les plus aimées/.test(t), 'table vide : pas de rangée, « Bientôt » annoncé');
+ok(!/Les plus aimés|Préparés en ce moment/.test(t) && /Bientôt\s: les recettes les plus aimées/.test(t), 'table vide : pas de rangée, « Bientôt » annoncé');
 
 // ---------- 7 recettes connues + 1 inconnue de l'appareil : sous le seuil de 8 ----------
 psql(`insert into public.trends (kind, recipe_id, accounts, score, rank, computed_at) values ${liked(IDS.slice(0, 7), '2026-12-10 03:17:00+00')}, ('liked', 'recette-inconnue', 9, 4.0, 8, '2026-12-10 03:17:00+00')`);
@@ -86,7 +86,7 @@ const L = await row(anon, 'Les plus aimés'), M = await row(anon, 'Préparés en
 ok(L.length === 10 && L.every((x, i) => x.id === IDS[i]), '« Les plus aimés » : 10 recettes dans l\'ordre du classement');
 ok(L[0].sub === '4,8 ★ · 60 notes' && L[9].sub === '3,9 ★ · 24 notes', 'note moyenne (virgule) et nombre de notes (' + L[0].sub + ')');
 ok(M.length === 9 && M[0].id === IDS[3] && M[0].sub === '30 membres ce mois-ci', '« Préparés en ce moment » : 9 recettes, membres ce mois-ci (' + (M[0] || {}).sub + ')');
-ok(!/Bientôt : les recettes les plus aimées/.test(t), 'rangées affichées : plus de « Bientôt »');
+ok(!/Bientôt\s: les recettes les plus aimées/.test(t), 'rangées affichées : plus de « Bientôt »');
 ok(await anon.evaluate(() => { const h = [...document.querySelectorAll('#view .hsec h2')].map(e => e.textContent); const i = h.indexOf('Les plus aimés'); return i >= 0 && i < h.indexOf('Sans alcool') && (h.indexOf('Pour vous') < 0 || i < h.indexOf('Pour vous')); }), 'rangées au-dessus de « Pour vous » et « Sans alcool »');
 ok(!/\btu\b|\bton\b|\btes\b/i.test(t), 'accueil : pas de tutoiement');
 await anon.$eval('.hrow[data-row="Les plus aimés"]', e => { e.closest('.hsec').scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }); await shot(anon, '1-accueil');

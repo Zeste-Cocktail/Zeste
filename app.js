@@ -3,9 +3,17 @@
 
 const APP_VERSION = '1.0.0';
 const KEY = 'zeste-v1';
-const UNITS = [['ml', 'mL'], ['cl', 'cL'], ['oz', 'oz (→ mL)'], ['cup', 'cup (→ mL)'], 'g', ['', 'sans unité'], 'trait', 'goutte', 'c. de bar', 'c. à café', 'c. à soupe', 'pièce', 'feuille', 'brin', 'quartier', 'tranche', 'pincée', 'à compléter'];
-const UNIT_LBL = { ml: 'mL', cl: 'cL', oz: 'oz' }; // unités affichées (SI : litre en L majuscule)
-const PLURAL_UNITS = ['trait', 'goutte', 'pièce', 'feuille', 'brin', 'quartier', 'tranche', 'pincée'];
+const UNITS = [['ml', 'mL'], ['cl', 'cL'], ['oz', 'oz (→ mL)'], ['cup', 'cup (→ mL)'], 'g', ['', 'sans unité'], 'trait', 'goutte', 'c. de bar', 'c. à café', 'c. à soupe', 'pièce', 'feuille', 'brin', 'quartier', 'tranche', ['zeste', 'Zeste'], 'pincée', 'à compléter'];
+const UNIT_LBL = { ml: 'mL', cl: 'cL', oz: 'oz', zeste: 'Zeste' }; // unités affichées (SI : litre en L majuscule ; Zeste avec la majuscule de l'appli)
+const PLURAL_UNITS = ['trait', 'goutte', 'pièce', 'feuille', 'brin', 'quartier', 'tranche', 'zeste', 'pincée'];
+/* Unité « Zeste » : l'ingrédient est le fruit (Pamplemousse), la fiche affiche « 1 Zeste de pamplemousse ». Compte à l'entier, au moins 1. */
+const ZEST = 'zeste';
+/* Tout « zeste » des textes de recette s'écrit avec la majuscule de l'appli : « Exprimer un Zeste de citron ». Pas « zester », « zesteur ». */
+const zZ = s => String(s == null ? '' : s).replace(/(?<![\p{L}\p{N}_])zeste(s?)(?![\p{L}\p{N}_])/gu, 'Zeste$1');
+/* « de pamplemousse », « d'orange » : nom de l'ingrédient en minuscule (sauf sigle ou nom propre en majuscules), après un Zeste. */
+const zDe = n => { n = String(n || ''); const l = /^\p{Lu}\p{Lu}/u.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); return (/^[aeiouàâäéèêëîïôöûüœ]/i.test(l) ? "d'" : 'de ') + l; };
+/* Nom affiché à côté d'une quantité : « de pamplemousse » pour un Zeste, le nom de l'ingrédient sinon. */
+const rowName = row => row && row.unit === ZEST ? zDe(ingName(row.id)) : ingName(row.id);
 const ML = { ml: 1, cl: 10, trait: .9, goutte: .05, 'c. de bar': 5, 'c. à café': 5, 'c. à soupe': 15, 'à compléter': 60 };
 const DIL = { 'Shaker': .25, 'Verre à mélange': .2, 'Dans le verre': .1, 'Dans un pichet': .1, 'À la casserole': 0, 'Blender': .4 };
 /* « À compléter » : le verre est rempli jusqu'à sa contenance habituelle (glace comprise pour les verres servis sur glace),
@@ -33,9 +41,11 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-const okColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#C9A227';
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? esc(c) : '#C9A227';
+// Image enregistrée dans les données : l'en-tête et tout le contenu sont vérifiés, sinon l'adresse pourrait sortir de src="…" et ajouter du HTML.
+const okData = p => { const m = /^data:image\/[a-z0-9.+-]{1,20};base64,/.exec(p); return !!m && !/[^A-Za-z0-9+/=]/.test(p.slice(m[0].length)); };
 // Photo valable : prise sur l'appareil (data:), du dossier photos/ du site, ou envoyée dans le stockage Supabase (mode admin, ou photo d'une création envoyée avec le compte).
-const okPhoto = p => typeof p === 'string' && (p.startsWith('data:image/') || /^photos\/[a-z0-9-]+\.(jpe?g|png|webp)$/.test(p) || /^https:\/\/wrmmhvtteqqrawtqviaq\.supabase\.co\/storage\/v1\/object\/public\/(photos(?:\/communaute)?|user-photos\/[0-9a-f-]{36})\/[A-Za-z0-9._-]+\.(jpe?g|png|webp)$/.test(p)) ? p : '';
+const okPhoto = p => typeof p === 'string' && (okData(p) || /^photos\/[a-z0-9-]+\.(jpe?g|png|webp)$/.test(p) || /^https:\/\/wrmmhvtteqqrawtqviaq\.supabase\.co\/storage\/v1\/object\/public\/(photos(?:\/communaute)?|user-photos\/[0-9a-f-]{36})\/[A-Za-z0-9._-]+\.(jpe?g|png|webp)$/.test(p)) ? p : '';
 const fr = n => { const r = Math.round(n * 100) / 100; return String(r).replace('.', ','); };
 const plural = (n, w) => n > 1 ? w + 's' : w;
 const opts = (arr, sel) => arr.map(v => Array.isArray(v) ? `<option value="${esc(v[0])}"${v[0] === sel ? ' selected' : ''}>${esc(v[1])}</option>` : `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(v)}</option>`).join('');
@@ -84,6 +94,16 @@ function renameRecipe(d, from, to) {
   ['ratings', 'notes', 'views'].forEach(k => { if (d[k] && Object.prototype.hasOwnProperty.call(d[k], from)) { d[k][to] = d[k][from]; delete d[k][from]; } });
   if (d.shop && Array.isArray(d.shop.recs)) d.shop.recs.forEach(x => { if (x.id === from) x.id = to; });
   d.recipes.forEach(x => { if (x.parent === from) x.parent = to; });
+}
+/* Nombres affichés tels quels (étoiles, goût, colonnes, courses) : une sauvegarde importée peut contenir n'importe quoi à leur place. */
+function numbersClean(d) {
+  Object.keys(d.ratings).forEach(id => { const n = +d.ratings[id]; if (n > 0 && n <= 5) d.ratings[id] = n; else delete d.ratings[id]; });
+  d.recipes.forEach(r => {
+    if (!isPlainObj(r.flavor)) r.flavor = {};
+    Object.keys(r.flavor).forEach(k => { const v = r.flavor[k]; if (v != null && typeof v !== 'number') r.flavor[k] = Number.isFinite(+v) && v !== '' ? Math.max(0, Math.min(5, +v)) : null; });
+  });
+  d.collections.forEach(c => (c && Array.isArray(c.blocks) ? c.blocks : []).forEach(b => { if (b && b.cols != null && ![2, 3, 4].includes(b.cols)) b.cols = 3; }));
+  d.shop.recs.forEach(x => { if (x && x.amt != null && typeof x.amt !== 'number') x.amt = +x.amt > 0 ? +x.amt : 1; });
 }
 function upgrade(d) {
   if (!d.notes || typeof d.notes !== 'object') d.notes = {};
@@ -219,6 +239,7 @@ function upgrade(d) {
   // À chaque chargement : tags dans l'ordre fixe. La force n'est plus recalculée : elle reste celle de la recette (estimée à la création, modifiable).
   d.recipes.forEach(r => { r.tags = normTags(r.tags); });
   if (myVersionsOK()) toMyVersions(d);
+  numbersClean(d);
   return d;
 }
 /* ---------- « Ma version » d'une recette du catalogue ----------
@@ -524,7 +545,7 @@ function pubSection(r, old) {
   return `<section class="sec admin-pub"><h2>Catalogue en ligne</h2>
     <label class="chk-line" for="rf-pub"><input type="checkbox" id="rf-pub"${on ? ' checked' : ''}> Publier dans le catalogue en ligne</label>
     <p class="hint">Visible sur tous les appareils à leur prochaine ouverture. Une création perso est publiée comme « Cocktail Zeste ». Les ingrédients et les préparations maison créés pour elle sont publiés avec.</p>
-    <div class="pub-credit"><label class="field" for="rf-pc-by"><span>Photo : auteur (vide pour une photo Zeste)</span><input type="text" id="rf-pc-by" value="${esc(c.by || '')}" autocomplete="off"></label>
+    <div class="pub-credit"><label class="field" for="rf-pc-by"><span>Photo : auteur</span><input type="text" id="rf-pc-by" value="${esc(c.by || '')}" autocomplete="off"></label>
     <label class="field" for="rf-pc-lic"><span>Licence</span><input type="text" id="rf-pc-lic" value="${esc(c.lic || '')}" placeholder="ex. Licence Unsplash" autocomplete="off"></label>
     <label class="field" for="rf-pc-url"><span>Lien vers la photo d'origine</span><input type="url" id="rf-pc-url" value="${esc(c.url || '')}" placeholder="https://…" autocomplete="off"></label>
     <label class="field" for="rf-pc-st"><span>Statut de la photo</span><select id="rf-pc-st">${opts([['ok', 'Utilisable publiquement'], ['test', 'Essais seulement'], ['', 'À vérifier']], st || 'ok')}</select></label></div>
@@ -549,6 +570,8 @@ function moveBanner() {
 }
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isSamsung = () => /SamsungBrowser/i.test(navigator.userAgent);
+/* Écran tactile en pointeur principal (téléphone, tablette) : « Toucher », sinon « Cliquer sur » (ordinateur, même à écran tactile). */
+const tapVerb = () => { try { return matchMedia('(pointer: coarse)').matches ? 'Toucher' : 'Cliquer sur'; } catch (e) { return 'Toucher'; } };
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (UI.view === 'catalogue' || UI.view === 'data') render(); });
 window.addEventListener('appinstalled', () => { deferredInstall = null; toast('Zeste est installée'); render(); });
@@ -574,7 +597,7 @@ const STAPLES = ['eau']; // toujours disponible
 const ownedSet = () => new Set([...S.owned, ...STAPLES]);
 const ingName = id => S.ings[id] ? S.ings[id].name : id;
 const findIng = name => { const k = norm(name); if (!k) return null; return Object.keys(S.ings).find(id => norm(S.ings[id].name) === k) || null; };
-const fmtRating = v => String(v).replace('.', ',');
+const fmtRating = v => String(+v || 0).replace('.', ',');
 
 /* ---------- illustrations : verres, garnitures, rim ---------- */
 const GLASS = {
@@ -605,8 +628,8 @@ function garnLabelKey(k) {
 }
 function garnLabel(r) {
   const a = garnLabelKey(r.garn), b = (r.garnish || '').trim();
-  if (a && b) return a + ', ' + b.charAt(0).toLowerCase() + b.slice(1);
-  return a || b;
+  if (a && b) return zZ(a + ', ' + b.charAt(0).toLowerCase() + b.slice(1));
+  return zZ(a || b);
 }
 /* Bord du verre : une clé de RIMS (sel, sucre…) ou un texte libre (ex. « Speculoos »), affiché tel quel. */
 const isRimKey = k => RIMS.some(x => x[0] === k);
@@ -672,7 +695,7 @@ const PHOTO_R = new Map();
 const visual = r => { const src = okPhoto(r.photo) || reviewSrc(r); if (!src) return glassSVG(r.glass, okColor(r.color), r.garn, r.rim);
   const k = PHOTO_R.get(src);
   const st = [k ? `--r:${k}` : '', +r.photoPx ? `--px:${+r.photoPx}` : '', +r.photoPy ? `--py:${+r.photoPy}` : ''].filter(Boolean).join(';');
-  return `<img src="${src}" data-rid="${esc(r.id)}" alt="" loading="lazy" decoding="async"${st ? ` style="${st}"` : ''}>`; };
+  return `<img src="${esc(src)}" data-rid="${esc(r.id)}" alt="" loading="lazy" decoding="async"${st ? ` style="${st}"` : ''}>`; };
 /* Proportions réelles de chaque photo affichée (voir « Photos » dans app.css) : sert au cadrage paysage / portrait des photos en croix. */
 document.addEventListener('load', e => {
   const i = e.target; if (!i || i.tagName !== 'IMG' || !i.naturalHeight) return;
@@ -689,7 +712,7 @@ document.addEventListener('error', e => {
 /* ---------- disponibilité, substitutions, dosage ---------- */
 // Un remplaçant est soit un identifiant (même dosage), soit { id, qty, unit } (autre dosage).
 const altId = a => typeof a === 'string' ? a : a.id;
-const altTxt = (a, k) => typeof a === 'string' || !a.qty ? ingName(altId(a)) : `${fmtQty(a, k)} ${ingName(a.id)}`;
+const altTxt = (a, k) => typeof a === 'string' || !a.qty ? ingName(altId(a)) : `${fmtQty(a, k)} ${rowName(a)}`;
 function rowStatusBase(row, owned) {
   if (owned.has(row.id)) return { st: 'ok' };
   for (const a of (row.alts || [])) if (owned.has(altId(a))) return { st: 'sub', by: altId(a) };
@@ -822,6 +845,7 @@ function fmtQty(row, k) {
     const ml = row.unit === 'cl' ? q * 10 : q, st = (v, s) => Math.max(s, Math.round(v / s) * s);
     if (row.unit === 'ml' || row.unit === 'cl') { const m = st(ml, ml < 15 ? 2.5 : ml < 100 ? 5 : ml < 1000 ? 10 : 50); q = row.unit === 'cl' ? m / 10 : m; }
     else if (row.unit === 'g') q = st(q, q < 20 ? 1 : q < 200 ? 5 : 10);
+    else if (row.unit === ZEST) q = Math.max(1, Math.round(q)); // un Zeste ne se coupe pas en deux
     else if (row.unit !== 'à compléter') q = st(q, q < 3 ? .5 : 1); // 30 feuilles, pas 30,5
   }
   if (row.unit === 'à compléter') return 'Compléter';
@@ -832,9 +856,10 @@ function fmtQty(row, k) {
     return ml >= 1000 ? fr(ml / 1000) + ' L' : fr(ml) + ' mL';
   }
   if (!row.unit) return fr(q); // sans unité : « 2 » concombre, « 1 » citron
-  return fr(q) + ' ' + (PLURAL_UNITS.includes(row.unit) ? plural(q, row.unit) : row.unit);
+  const u = UNIT_LBL[row.unit] || row.unit;
+  return fr(q) + ' ' + (PLURAL_UNITS.includes(row.unit) ? plural(q, u) : u);
 }
-const starsHTML = n => `<span class="stars" aria-label="${fmtRating(n)} sur 5"><span class="s-bg">★★★★★</span><span class="s-fg" style="width:${n / 5 * 100}%">★★★★★</span></span>`;
+const starsHTML = n => `<span class="stars" aria-label="${fmtRating(n)} sur 5"><span class="s-bg">★★★★★</span><span class="s-fg" style="width:${(+n || 0) / 5 * 100}%">★★★★★</span></span>`;
 const tfActive = ([a, b]) => a > 0 || b < 5;
 const tfText = ([a, b]) => a === 0 && b === 5 ? 'Tous' : a === b ? `= ${a}` : a === 0 ? `≤ ${b}` : b === 5 ? `≥ ${a}` : `${a} à ${b}`;
 const filterCount = () => ['method', 'glass', 'tag', 'origin', 'level', 'base', 'alc'].filter(k => UI.f[k]).length + (UI.f.ings.length ? 1 : 0) + TASTE.filter(([k]) => tfActive(UI.f.tf[k])).length;
@@ -877,7 +902,7 @@ function render() {
   else renderData(m);
   if (!DATA_VIEWS.includes(UI.view)) m.insertAdjacentHTML('beforeend', legalHTML());
   { const pb = partyBannerHTML(); if (pb && !['data', 'shop', ...DATA_VIEWS].includes(UI.view)) m.insertAdjacentHTML('afterbegin', pb); }
-  updateShopBadge(); partyBadge(); cmBadge();
+  updateShopBadge(); partyBadge(); cmBadge(); audScreen();
 }
 
 const SEARCH_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
@@ -910,7 +935,7 @@ function renderCatalogue(m) {
       <label class="field" for="cf-origin"><span>Origine</span><select id="cf-origin">${opts(ORIGIN_F, UI.f.origin)}</select></label>
       <label class="field" for="cf-method"><span>Méthode</span><select id="cf-method">${opts([['', 'Toutes'], ...METHODS.map(x => [x, x])], UI.f.method)}</select></label>
       <label class="field" for="cf-glass"><span>Verre</span><select id="cf-glass">${opts([['', 'Tous'], ...GLASSES.map(x => [x, x])], UI.f.glass)}</select></label>
-      <label class="field" for="cf-tag"><span>Mood / tag</span><select id="cf-tag">${opts([['', 'Tous'], ...tags.map(x => [x, x])], UI.f.tag)}</select></label>
+      <label class="field" for="cf-tag"><span>Style</span><select id="cf-tag">${opts([['', 'Tous'], ...tags.map(x => [x, x])], UI.f.tag)}</select></label>
     </aside>
     <div class="cat-main">
       <div class="cat-search"><label class="search" for="cf-q">${SEARCH_ICON}<input id="cf-q" type="search" placeholder="Nom, barman, ingrédient, tag…" value="${esc(UI.q)}" autocomplete="off"></label></div>
@@ -984,7 +1009,7 @@ function renderResults() {
          Chaque mot cherché a un rang : 0 = dans le nom, 1 = dans l'auteur ou la source, 2 = dans un ingrédient, 3 = ailleurs (tags, garniture, notes…).
          Le rang de la recette est le pire de ses mots ; les résultats sont groupés par rang (cf. SEARCH_TIERS). */
       const toks = searchToks;
-      const nameT = toks(r.name + ' ' + (r.subtitle || '')), ingTs = r.ings.map(i => toks(ingName(i.id))), ingT = ingTs.flat();
+      const nameT = toks(r.name + ' ' + (r.subtitle || '')), ingTs = r.ings.map(i => toks((i.unit === ZEST ? 'zeste ' : '') + rowName(i))), ingT = ingTs.flat();
       const srcT = toks([r.author, r.source || ''].join(' '));
       const otherT = toks([isNA(r) ? 'sans alcool mocktail' : '', garnLabel(r), origLabel(r), r.method, ...r.tags, S.notes[r.id] ? S.notes[r.id].text : '', (parentOf(r) || {}).name || ''].join(' '));
       /* Rang de l'expression entière (mots qui se suivent, chacun pris en début de mot) et rang mot par mot. */
@@ -1022,7 +1047,7 @@ function renderResults() {
     return sep + `<button class="card" data-act="open" data-id="${esc(r.id)}" style="--c:${okColor(r.color)}">
       <span class="cv">${visual(r)}<span class="pill ${cls}">${txt}</span></span>
       <span class="cb"><span class="cname">${esc(r.name)}</span>${r.subtitle ? `<span class="csub">${esc(r.subtitle)}</span>` : ''}<span class="cmeta">${esc(r.method)} · ${esc(r.glass)}</span>${parentOf(r) ? `<span class="cvar">${r.ver ? 'Ma version de' : 'Variante de'} ${esc(parentOf(r).name)}</span>` : ''}
-      <span class="crow">${rt ? starsHTML(rt) : '<span class="unrated">Pas encore noté</span>'}${isNA(r) ? '<span class="otag">Sans alcool</span>' : r.origin === 'Original' ? `<span class="otag">${isZeste(r) ? 'Zeste' : r.by === 'other' ? 'Original' : 'Ma création'}</span>` : ''}</span></span></button>`;
+      <span class="cfoot">${rt ? starsHTML(rt) : ''}${isNA(r) ? '<span class="otag">Sans alcool</span>' : r.origin === 'Original' ? `<span class="otag">${isZeste(r) ? 'Zeste' : r.by === 'other' ? 'Original' : 'Ma création'}</span>` : ''}</span></span></button>`;
   }).join('') : `<div class="empty"><p>Aucun cocktail ne correspond.</p><button class="btn small" data-act="clear-all">Tout réafficher</button></div>`;
 }
 
@@ -1056,12 +1081,22 @@ const hourOf = d => d.getHours() + d.getMinutes() / 60;
 function moment(h) {
   const hasTag = (r, t) => t.some(x => r.tags.includes(x));
   const light = r => r.flavor.fo == null || r.flavor.fo <= 2;
-  if (h >= 6 && h < 11.5) return { key: 'matin', title: 'Ce matin', lead: 'Des recettes de brunch, légères et fruitées.', pick: r => hasTag(r, ['Brunch']) || (hasTag(r, ['Fruité']) && light(r)) };
-  if (h >= 11.5 && h < 14) return { key: 'midi', title: 'Ce midi', lead: 'Des verres légers pour ouvrir l’appétit avant le déjeuner.', pick: r => hasTag(r, ['Apéritif', 'Brunch', 'Pétillant']) && light(r) };
-  if (h >= 14 && h < 17) return { key: 'aprem', title: 'Cet après-midi', lead: 'Des verres frais et peu alcoolisés pour la journée.', pick: r => hasTag(r, ['Rafraîchissant', 'Estival', 'Pétillant']) && light(r) };
-  if (h >= 17 && h < 21) return { key: 'apero', title: 'L’heure de l’apéro', lead: 'Amers, bulles et spritz pour ouvrir l’appétit.', pick: r => hasTag(r, ['Apéritif']) };
-  if (h >= 21 && h < 24) return { key: 'soiree', title: 'Ce soir', lead: 'Des classiques pour la soirée et la fin de repas.', pick: r => hasTag(r, ['Festif', 'Digestif', 'Tiki', 'Fin de soirée']) };
-  return { key: 'nuit', title: 'Fin de soirée', lead: 'À cette heure, plutôt sans alcool.', pick: r => isNA(r) };
+  if (h >= 6 && h < 11.5) return { key: 'matin', title: 'Ce matin', pick: r => hasTag(r, ['Brunch']) || (hasTag(r, ['Fruité']) && light(r)) };
+  if (h >= 11.5 && h < 14) return { key: 'midi', title: 'Ce midi', pick: r => hasTag(r, ['Apéritif', 'Brunch', 'Pétillant']) && light(r) };
+  if (h >= 14 && h < 17) return { key: 'aprem', title: 'Cet après-midi', pick: r => hasTag(r, ['Rafraîchissant', 'Estival', 'Pétillant']) && light(r) };
+  if (h >= 17 && h < 21) return { key: 'apero', title: 'L’heure de l’apéro', pick: r => hasTag(r, ['Apéritif']) };
+  if (h >= 21 && h < 24) return { key: 'soiree', title: 'Ce soir', pick: r => hasTag(r, ['Festif', 'Digestif', 'Tiki', 'Fin de soirée']) };
+  return { key: 'nuit', title: 'Fin de soirée', pick: r => isNA(r) };
+}
+/* Ingrédients du cocktail du moment, sur une ligne : « Prosecco, Aperol, eau gazeuse ». Le premier mot perd sa majuscule
+   quand c'est un nom commun ; les marques (Campari, Lillet…) la gardent. */
+const COMMON_SPIRIT = /^(gin|vodka|rhum|whisk|bourbon|scotch|rye|tequila|mezcal|cognac|brandy|armagnac|calvados|cacha|pisco|eau-de-vie|absinthe|pastis|liqueur|cr[eè]me|triple|cura[cç]ao|marasquin|amaretto|limoncello|falernum|amaro|bitters)/i;
+function momentIngs(r) {
+  return r.ings.filter(i => !i.opt).map((i, k) => {
+    const n = rowName(i), g = S.ings[i.id] || {};
+    const common = ['Spiritueux', 'Liqueurs', 'Bitters'].includes(g.fam) ? COMMON_SPIRIT.test(n) : !/^(Lillet|Tabasco|Fee )/.test(n);
+    return k && common ? n.charAt(0).toLowerCase() + n.slice(1) : n;
+  }).join(', ');
 }
 function hcard(r, sub) {
   return `<button class="hcard" data-act="open" data-id="${esc(r.id)}" style="--c:${okColor(r.color)}"><span class="cv">${visual(r)}${isNA(r) ? '<span class="na-pill">Sans alcool</span>' : ''}</span><span class="hname">${esc(r.name)}</span>${sub ? `<span class="hsub">${esc(sub)}</span>` : ''}</button>`;
@@ -1096,7 +1131,7 @@ function renderHome(m) {
   ${yearHomeHTML()}
   ${feat ? `<section class="moment" style="--c:${okColor(feat.color)}">
     <button class="moment-v" data-act="open" data-id="${esc(feat.id)}" aria-label="${esc(feat.name)}">${visual(feat)}</button>
-    <div class="moment-t" data-act="open" data-id="${esc(feat.id)}"><p class="eyebrow">${esc(M.title)} · <span class="now-h">${esc(hour)}</span></p><h1>${esc(feat.name)}</h1><p class="lead">${esc(M.lead)}</p>
+    <div class="moment-t" data-act="open" data-id="${esc(feat.id)}"><p class="eyebrow">${esc(M.title)} · <span class="now-h">${esc(hour)}</span></p><h1>${esc(feat.name)}</h1><p class="lead">${esc(momentIngs(feat))}</p>
       <p class="hint">${esc(feat.method)} · ${esc(feat.glass)}${abv != null ? ` · ≈ ${abv} % vol.` : ''} · ${ok(feat) ? 'réalisable avec le bar' : 'manquant : ' + esc(an.get(feat.id).miss.map(ingName).join(', '))}</p></div>
   </section>` : ''}
   ${freshHomeHTML(an)}
@@ -1110,7 +1145,7 @@ function renderHome(m) {
   ${hrow('Consultés récemment', seen.slice(0, 14).map(r => hcard(r, r.method)))}
   <section class="hsec"><div class="shead"><h2>Explorer</h2></div>
     <div class="explore"><div class="chips"><button class="chip big" data-act="go-ing">Chercher par ingrédients</button></div><h3 class="lbl">Par alcool</h3><div class="chips">${SPIRITS.map(s => `<button class="chip big" data-act="go-base" data-v="${esc(s)}">${esc(SPIRIT_LABEL[s])}</button>`).join('')}</div>
-    <h3 class="lbl">Par mood</h3><div class="chips">${tags.map(t => `<button class="chip" data-act="go-tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <h3 class="lbl">Par style</h3><div class="chips">${tags.map(t => `<button class="chip" data-act="go-tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <h3 class="lbl">Par niveau</h3><div class="chips"><button class="chip" data-act="go-easy">Facile : peu d’ingrédients, sans technique</button><button class="chip" data-act="go-na">Sans alcool</button></div></div>
   </section>
   ${hrow('Collections', allColls().map(c => { const it = collRecipes(c); return `<button class="hcard coll-mini" data-act="open-coll" data-id="${esc(c.id)}"><span class="mosaic">${it.slice(0, 4).map(r => `<span style="--c:${okColor(r.color)}">${visual(r)}</span>`).join('')}</span><span class="hname">${esc(c.name)}</span><span class="hsub">${esc(c.curator || '')}</span></button>`; }), `<button class="btn small ghost" data-act="go-colls">Tout voir</button>`)}
@@ -1159,7 +1194,7 @@ function renderBarTop() {
     return { id, won: S.recipes.filter((r, i) => cur[i] > 0 && !analyze(r, o2).miss.length) };
   }).filter(g => g.won.length).sort((a, b) => b.won.length - a.won.length || ingName(a.id).localeCompare(ingName(b.id), 'fr')).slice(0, 6);
   el.innerHTML = `<div class="stats"><div><b>${S.owned.length}</b><span>${plural(S.owned.length, 'ingrédient')}</span></div><div><b>${nOk}</b><span>${plural(nOk, 'réalisable')}</span></div><div><b>${nOne}</b><span>à 1 ingrédient près</span></div></div>
-  ${gains.length ? `<section class="sec unlock"><h2>À acheter en priorité</h2><p class="hint">Les ingrédients qui débloquent le plus de recettes.</p><ol>${gains.map(g => `<li><span class="gain">+${g.won.length}</span><span>${esc(ingName(g.id))}<small>${esc(g.won.slice(0, 4).map(r => r.name).join(', '))}${g.won.length > 4 ? '…' : ''}</small></span><button class="btn small" data-act="own-add" data-id="${esc(g.id)}">Je l'ai</button></li>`).join('')}</ol></section>` : ''}`;
+  ${gains.length ? `<section class="sec unlock"><h2>À acheter en priorité</h2><p class="hint">Pour chacun, le nombre de recettes en plus.</p><ol>${gains.map(g => `<li><span class="gain">+${g.won.length}</span><span>${esc(ingName(g.id))}<small>${esc(g.won.slice(0, 4).map(r => r.name).join(', '))}${g.won.length > 4 ? '…' : ''}</small></span><button class="btn small" data-act="own-add" data-id="${esc(g.id)}">Je l'ai</button></li>`).join('')}</ol></section>` : ''}`;
 }
 function ownRow(id, own) {
   const i = S.ings[id], cat = i.cat !== i.name ? i.cat : '', abv = +i.abv ? fr(+i.abv) + ' %' : '';
@@ -1275,7 +1310,7 @@ function openPrep(id, keep) {
     if (s2.st === 'home') info.push(homeLink(s2.prep, row.id));
     if (row.sub && ing) info.push(`Tout « ${esc(ing.cat)} » convient`);
     if (row.alts && row.alts.length) info.push(`Ou : ${esc(row.alts.map(x => altTxt(x, k)).join(' ; '))}`);
-    return `<li><span class="dot ${s2.st === 'ok' ? '' : s2.st}" aria-label="${{ ok: 'Dans le bar', sub: 'Substitut disponible', home: 'À faire maison', miss: 'Manquant', opt: 'Facultatif, absent' }[s2.st]}"></span><span class="q">${esc(fmtQty(row, k))}</span><span class="nm"><button class="ing-link" data-act="ing-info" data-id="${esc(row.id)}" title="Voir la fiche de cet ingrédient">${esc(ingName(row.id))}</button>${row.opt ? OPT_TAG : ''}${row.tip ? `<small class="tip">Conseil : ${esc(row.tip)}</small>` : ''}${info.length ? `<small>${info.join(' · ')}</small>` : ''}</span></li>`;
+    return `<li><span class="dot ${s2.st === 'ok' ? '' : s2.st}" aria-label="${{ ok: 'Dans le bar', sub: 'Substitut disponible', home: 'À faire maison', miss: 'Manquant', opt: 'Facultatif, absent' }[s2.st]}"></span><span class="q">${esc(fmtQty(row, k))}</span><span class="nm"><button class="ing-link" data-act="ing-info" data-id="${esc(row.id)}" title="Voir la fiche de cet ingrédient">${esc(rowName(row))}</button>${row.opt ? OPT_TAG : ''}${row.tip ? `<small class="ing-tip" title="Conseil">${esc(row.tip)}</small>` : ''}${info.length ? `<small>${info.join(' · ')}</small>` : ''}</span></li>`;
   }).join('');
   const mk = p.makes && S.ings[p.makes];
   sh.innerHTML = `
@@ -1285,14 +1320,14 @@ function openPrep(id, keep) {
       <header class="dhead o1"><span class="pbar" aria-hidden="true"></span><p class="eyebrow"><span class="orig">Préparation maison · ${esc(p.kind || 'Autres')}</span></p><h1>${esc(p.name)}</h1></header>
       <dl class="facts o2"><div><dt>Volume obtenu</dt><dd class="mono">≈ ${esc(mlTxt(amt))}</dd></div><div><dt>Ingrédient obtenu</dt><dd>${mk ? `<button class="ing-link" data-act="ing-info" data-id="${esc(p.makes)}">${esc(mk.name)}</button>` : '—'}</dd></div>${p.keep ? `<div class="wide"><dt>Conservation</dt><dd>${esc(p.keep)}</dd></div>` : ''}${p.source ? `<div class="wide"><dt>Source</dt><dd>${esc(p.source)}</dd></div>` : ''}</dl>
       ${freshPrepHTML(p)}
-      ${p.note ? `<section class="sec o5"><h2>Notes</h2><ul class="notes">${String(p.note).split('\n').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+      ${p.note ? `<section class="sec o5"><h2>Notes</h2><ul class="notes">${zZ(p.note).split('\n').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
     </div>
     <div class="d-right cols dz">
       <section class="sec ings-sec o3"><div class="shead"><h2>Ingrédients</h2><div class="seg mini" role="group" aria-label="Unité">${['ml', 'cl', 'oz'].map(u => `<button data-act="unit" data-v="${u}" class="${S.unit === u ? 'on' : ''}" aria-pressed="${S.unit === u}">${UNIT_LBL[u]}</button>`).join('')}</div></div>
         ${servRow(p, 'pserv', 'pserv-set')}
         <ul class="ings">${rowsHTML}</ul>
         <p class="legend"><span><i class="dot"></i>Dans le bar</span><span><i class="dot sub"></i>Substitut dispo</span><span><i class="dot home"></i>À faire maison</span><span><i class="dot miss"></i>Manquant</span><span><i class="dot opt"></i>Facultatif</span></p></section>
-      ${p.steps.length ? `<section class="sec o4"><h2>Préparation</h2><ol class="steps">${p.steps.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ol></section>` : ''}
+      ${p.steps.length ? `<section class="sec o4"><h2>Préparation</h2><ol class="steps">${p.steps.map(x => `<li><span>${esc(zZ(x))}</span></li>`).join('')}</ol></section>` : ''}
     </div>
   </article></div>`;
   showSheet(); sh.scrollTop = st;
@@ -1452,7 +1487,7 @@ function openCollection(cid, keep) {
     if (b.type === 'text') return `<section class="blk-text">${b.title ? `<h2>${esc(b.title)}</h2>` : ''}${paras(b.text)}</section>`;
     if (b.type === 'tip') return `<aside class="blk-tip"><h3 class="lbl">Astuce</h3>${paras(b.text)}</aside>`;
     const rs = (b.ids || []).map(id => S.recipes.find(r => r.id === id)).filter(Boolean);
-    return `<section class="sec">${b.title ? `<h2>${esc(b.title)}</h2>` : ''}<div class="rgrid c${b.cols || 3}">${rs.map(r => rcardHTML(r, own)).join('')}</div></section>`;
+    return `<section class="sec">${b.title ? `<h2>${esc(b.title)}</h2>` : ''}<div class="rgrid c${+b.cols || 3}">${rs.map(r => rcardHTML(r, own)).join('')}</div></section>`;
   }).join('');
   const del = UI.confirm === 'cdel:' + cid;
   sh.innerHTML = `
@@ -1627,7 +1662,7 @@ function renderAbout(m) {
   </section>
   ${photos}
   ${keepAboutHTML()}
-  <section class="panel"><h2>Polices</h2><p>Big Shoulders Display, Figtree et IBM Plex Mono, sous licence SIL Open Font License.</p></section>
+  <section class="panel"><h2>Polices</h2><p>Big Shoulders Display, Karla, Spline Sans Mono et Pridi, sous licence SIL Open Font License (<a href="fonts/OFL.txt" target="_blank" rel="noopener">auteurs et texte de la licence</a>).</p></section>
   <section class="panel"><h2>Appli</h2><p class="hint">Zeste, version ${APP_VERSION}.</p>
     ${reportHTML()}
     <div class="row-btns"><button class="btn small" data-act="view" data-v="data">← Données</button><button class="btn small" data-act="view" data-v="privacy">Confidentialité</button></div></section>
@@ -1638,7 +1673,7 @@ function renderPrivacy(m) {
   const sec = (id, t, body) => `<section class="panel"${id ? ` id="${id}"` : ''}><h2>${t}</h2>${body}</section>`;
   m.innerHTML = `<h1 class="view">Confidentialité</h1>
   <div class="about" id="confidentialite">
-  ${sec('', 'En bref', `<p>Zeste n'affiche aucune publicité et n'utilise ni traceur ni mesure d'audience. Rien n'est chargé chez un tiers : les polices viennent de Zeste, les photos de sa base. Sans cookie de suivi, aucun bandeau de consentement n'est nécessaire.</p>
+  ${sec('', 'En bref', `<p>Zeste n'affiche aucune publicité et ne dépose aucun cookie. Une mesure d'audience anonyme (Umami, données stockées dans l'Union européenne) compte les visites et les écrans ouverts, et peut être refusée dans la partie <button type="button" class="linkish" data-act="aud-see">Mesure d'audience</button>. À part elle, rien n'est chargé chez un tiers : les polices viennent de Zeste, les photos de sa base. Sans cookie de suivi, aucun bandeau de consentement n'est nécessaire.</p>
     <p>Le compte est facultatif : sans lui, l'appli fonctionne entièrement sur l'appareil.</p>`)}
   ${sec('', 'Responsable', `<p>${EDITOR}, éditeur de Zeste. Pour toute question ou demande : <a href="mailto:${ZESTE_CONTACT}">${ZESTE_CONTACT}</a>.</p>`)}
   ${sec('', 'Sans compte', `<p>Les données (bar, listes, étoiles, avis, créations, photos, verrerie, carnet) restent sur l'appareil, dans le stockage du navigateur. Seul le catalogue de recettes est téléchargé depuis la base en ligne de Zeste.</p>
@@ -1652,23 +1687,30 @@ function renderPrivacy(m) {
     <p>À la suppression du compte, les recettes publiées restent dans le catalogue, sans le nom : « Création d'un ancien membre ». Les demandes en attente partent avec le compte. Détails dans les <button class="linkish" data-act="view" data-v="terms">Conditions d'utilisation</button>.</p>`)}
   ${sec('tendances', 'Tendances', `<p>Les rangées « Les plus aimés » et « Préparés en ce moment » de l'accueil sont calculées une fois par nuit, dans la base, à partir des étoiles et du carnet des comptes : seules les recettes du catalogue comptent (jamais les créations perso), et une recette n'apparaît qu'à partir de 5 comptes. Seuls des totaux sont publiés (nombre de comptes, moyenne des étoiles) : personne ne voit qui a noté ou préparé quoi. Sans compte, rien n'est compté.</p>
     <p>Chaque compte peut s'y opposer à tout moment, dans Données › Compte : la case « Compter les étoiles et le carnet de ce compte dans les tendances » se décoche, et le calcul de la nuit suivante ne le compte plus.</p>`)}
+  ${sec('audience', "Mesure d'audience", `<p>Pour savoir combien de personnes utilisent Zeste, combien de temps, quels écrans servent et si l'on y revient, chaque écran ou fenêtre ouvert est compté par Umami, avec des données stockées dans l'Union européenne. Partent seulement : le nom de l'écran (« bar », « recette »… jamais quelle recette, ni le contenu de l'appli, ni un lien de party), la langue, la taille de l'écran, le navigateur, le système, le type d'appareil, le pays (déduit de l'adresse IP), le site d'où vient la visite et si l'appli est installée.</p>
+    <p>Aucun cookie n'est déposé et rien n'est lié au compte. L'adresse IP n'est pas conservée : Umami s'en sert, avec le navigateur, pour calculer un identifiant de visiteur haché qui change chaque mois et ne permet pas de retrouver qui que ce soit. Seuls des totaux sont consultés. Le réglage « Ne pas me pister » (Do Not Track) du navigateur est respecté.</p>
+    <p class="hint">Les appareils de l'équipe (administration, modération) ne sont jamais comptés.</p>
+    <div id="aud-panel">${audPanelHTML()}</div>`)}
   ${sec('', 'Pourquoi, et sur quelle base', `<ul class="plain">
     <li><b>Compte, synchronisation, party, e-mails de sécurité, publications</b> : pour fournir le service demandé (exécution du contrat).</li>
     <li><b>Modération et signalements</b> : pour garder un catalogue sûr et répondre aux obligations d'un hébergeur de contenus (intérêt légitime, obligation légale).</li>
     <li><b>Tendances de l'accueil</b> : pour faire découvrir les recettes appréciées, à partir de totaux anonymes, avec opposition possible à tout moment (intérêt légitime).</li>
     <li><b>Effacement des comptes inutilisés depuis 2 ans</b> : pour ne pas garder de données sans raison (obligation légale de limiter la durée de conservation).</li>
+    <li><b>Mesure d'audience</b> : pour savoir comment Zeste est utilisé et l'améliorer, à partir de statistiques anonymes, avec opposition à tout moment (intérêt légitime).</li>
     <li><b>Limite des essais de code, journaux techniques</b> : pour protéger le service contre les abus (intérêt légitime).</li></ul>`)}
   ${sec('', 'Prestataires', `<ul class="plain">
     <li><b>Supabase</b> : base de données, comptes et photos, serveurs en Irlande (Union européenne).</li>
     <li><b>Brevo</b> (France) : envoi des e-mails du compte.</li>
     <li><b>GitHub</b> (États-Unis) : hébergement du site (GitHub Pages).</li>
+    <li><b>Umami</b> : mesure d'audience sans cookie, données stockées dans l'Union européenne.</li>
     <li><b>OVH</b> (France) : nom de domaine et boîte ${ZESTE_CONTACT}.</li></ul>
-    <p class="hint">Supabase et GitHub sont des sociétés américaines : un accès depuis les États-Unis reste possible, encadré par les clauses contractuelles types de la Commission européenne ou le cadre de protection des données UE–États-Unis. Aucune donnée n'est vendue ni cédée.</p>`)}
+    <p class="hint">Supabase, GitHub et Umami sont des sociétés américaines : un accès depuis les États-Unis reste possible, encadré par les clauses contractuelles types de la Commission européenne ou le cadre de protection des données UE–États-Unis. Aucune donnée n'est vendue ni cédée.</p>`)}
   ${sec('', 'Durées', `<ul class="plain">
     <li>Données du compte : jusqu'à la suppression du compte, ou après 2 ans sans utilisation. Dans ce cas, un e-mail prévient un mois avant l'effacement, et il suffit d'ouvrir Zeste avec le compte pour le garder. Compte jamais confirmé : 30 jours.</li>
     <li>Journal d'une party : 48 h après la fin. Code de party erroné : 1 h.</li>
     <li>Tendances : remplacées chaque nuit ; seules les préparations du carnet des 30 derniers jours comptent pour « Préparés en ce moment ».</li>
     <li>Recette publiée : tant qu'elle n'est pas retirée (le nom part avec le compte). Demandes traitées et signalements : 1 an.</li>
+    <li>Mesure d'audience : l'identifiant de visiteur change chaque mois ; les totaux, anonymes, restent consultables selon l'offre d'Umami.</li>
     <li>E-mails reçus à ${ZESTE_CONTACT} : le temps de traiter la demande.</li></ul>`)}
   ${sec('droits', 'Droits', `<p>Chacun peut accéder à ses données, les corriger, les effacer, les récupérer, s'opposer à un traitement ou en demander la limitation. La plupart se font directement dans l'appli : tout est visible et modifiable, Données › Sauvegarder donne une copie complète (fichier .json), et le compte se supprime en libre-service.</p>
     <p>Pour le reste, écrire à <a href="mailto:${ZESTE_CONTACT}">${ZESTE_CONTACT}</a> ; la réponse arrive sous un mois. En cas de désaccord, une réclamation peut être adressée à la CNIL (<a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener">cnil.fr/fr/plaintes</a>).</p>`)}
@@ -1677,7 +1719,7 @@ function renderPrivacy(m) {
 }
 
 /* ---------- feuilles ---------- */
-function showSheet() { $('#sheet').hidden = false; lockScroll(); if (!makeOpen()) makeWake(false); }
+function showSheet() { $('#sheet').hidden = false; lockScroll(); if (!makeOpen()) makeWake(false); audScreen(); }
 function closeSheetRaw() { flushNote(); const sh = $('#sheet'); sh.hidden = true; sh.innerHTML = ''; sheetState = null; UI.confirm = null; makeWake(false); unlockScroll(); render(); }
 
 /* ---------- navigation et bouton « retour » du téléphone ----------
@@ -1770,6 +1812,7 @@ function restoreAfterReload(st) {
 }
 
 function rateHTML(id, rt) {
+  rt = +rt || 0;
   const st = '<span>★</span>'.repeat(5);
   return `<div class="rate"><div class="rate-stars" role="slider" tabindex="0" aria-label="Note" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${rt}" aria-valuetext="${rt ? fmtRating(rt) + ' sur 5' : 'Pas de note'}" data-id="${esc(id)}" data-v="${rt}"><span class="r-bg">${st}</span><span class="r-fg" style="width:${rt / 5 * 100}%">${st}</span></div><span class="rate-l">${rt ? fmtRating(rt) + '/5' : 'Pas encore noté'}</span>${rt ? `<button class="btn link small" data-act="rate-clear" data-id="${esc(id)}">Effacer</button>` : ''}</div>`;
 }
@@ -1814,7 +1857,7 @@ const servAmt = r => { const a = UI.serv[r.id]; if (a > 0) return a;
   return servCfg(r).base; };
 const servK = r => servAmt(r) / servCfg(r).base;
 const clampServ = (c, v) => Math.max(c.min, Math.min(c.max, v));
-const stepperHTML = (act, r, amt, label) => { const c = servCfg(r); return `<span class="stepper" role="group" aria-label="${esc(label)}"><button data-act="${act}" data-id="${esc(r.id)}" data-v="-1" aria-label="${c.vol ? 'Moins' : 'Un verre de moins'}"${amt <= c.min ? ' disabled' : ''}>−</button><span class="stepper-v">${c.vol ? `<b>${esc(c.fmt(amt))}</b>` : `<b>${amt}</b> ${plural(amt, 'verre')}`}</span><button data-act="${act}" data-id="${esc(r.id)}" data-v="1" aria-label="${c.vol ? 'Plus' : 'Un verre de plus'}"${amt >= c.max ? ' disabled' : ''}>+</button></span>`; };
+const stepperHTML = (act, r, amt, label) => { const c = servCfg(r); return `<span class="stepper" role="group" aria-label="${esc(label)}"><button data-act="${act}" data-id="${esc(r.id)}" data-v="-1" aria-label="${c.vol ? 'Moins' : 'Un verre de moins'}"${amt <= c.min ? ' disabled' : ''}>−</button><span class="stepper-v">${c.vol ? `<b>${esc(c.fmt(amt))}</b>` : `<b>${esc(amt)}</b> ${plural(amt, 'verre')}`}</span><button data-act="${act}" data-id="${esc(r.id)}" data-v="1" aria-label="${c.vol ? 'Plus' : 'Un verre de plus'}"${amt >= c.max ? ' disabled' : ''}>+</button></span>`; };
 const presetsHTML = (act, c, amt) => `<span class="seg mini" role="group" aria-label="${c.vol ? 'Choisir un volume' : 'Choisir un nombre de verres'}">${c.presets.map(n => `<button data-act="${act}" data-v="${n}" class="${n === c.base ? 'base ' : ''}${amt === n ? 'on' : ''}" aria-pressed="${amt === n}"${n === c.base ? ' title="Quantité de la recette"' : ''}>${c.vol ? esc(fmtVol(n)) : n}</button>`).join('')}</span>`;
 function servRow(r, a1 = 'serv', a2 = 'serv-set') {
   const c = servCfg(r), amt = servAmt(r);
@@ -1842,6 +1885,8 @@ const ICE_TYPES = ['Highball', 'Old fashioned', 'Hurricane', 'Mug cuivre', 'Timb
    La recette n'y est jamais augmentée, seulement réduite si le verre est trop petit. */
 const SHORT_TYPES = ['Old fashioned', 'Timbale'];
 const FIT_MIN = .5, FIT_MAX = 2;
+/* Émulsifiants : volume d'une pièce (œuf compté « 1 ») et mousse ajoutée au shaker, en part de leur volume. */
+const EMUL = { 'blanc-oeuf': { ml: 30, foam: 1 }, 'aquafaba': { foam: 1 }, 'oeuf': { ml: 50, foam: .5 }, 'jaune-oeuf': { ml: 18, foam: .3 }, 'fee-foamer': { foam: 0 } };
 /* Grands contenants de Ma verrerie (carafe, pichet, jarre, bol à punch) : une recette donnée au volume (r.batch) prend le volume du récipient, rempli à 90 % pour servir sans renverser. */
 const VESSEL = 'Grand contenant', VESSEL_FILL = .9, GLASS_TYPES = [...GLASSES, VESSEL];
 const fitType = r => batchBase(r) ? VESSEL : r.glass;
@@ -1886,6 +1931,7 @@ function fitQ(q, unit, k) {
   if (unit === 'ml' || unit === 'cl') { const ml = unit === 'cl' ? v * 10 : v, s = ml < 15 ? 2.5 : 5, out = Math.max(s, Math.round(ml / s) * s); return unit === 'cl' ? out / 10 : out; }
   if (unit === 'g') { const s = v < 20 ? 1 : 5; return Math.max(s, Math.round(v / s) * s); }
   if (unit === 'à compléter') return q;
+  if (unit === ZEST) return Math.max(1, Math.round(v));
   return v < .5 ? Math.max(.25, Math.round(v * 4) / 4) : v < 1.5 ? Math.round(v * 2) / 2 : Math.round(v); // ¼ de pincée reste ¼, pas ½
 }
 function fitRow(row, k) {
@@ -1901,7 +1947,8 @@ function fitTo(r, g) {
   /* Au blender, l'eau de fonte dépend de la glace mixée avec : aucune, quelques glaçons, ou beaucoup (boisson frappée). */
   const blend = (r.steps || []).map(norm).filter(t => /mixer|blender/.test(t) && /\bglaces?\b|\bglacons?\b/.test(t));
   const dil = r.method === 'Dans le verre' && ice === 'sans' ? 0 : r.method === 'Blender' ? (!blend.length ? 0 : blend.every(t => /quelques glacons/.test(t)) ? .3 : VOL_DIL.Blender) : VOL_DIL[r.method] != null ? VOL_DIL[r.method] : .15;
-  let rest = 0, len = 0, fill = false, alcR = 0, alcL = 0;
+  let rest = 0, len = 0, fill = false, alcR = 0, alcL = 0, foam = 0;
+  const shaken = ['Shaker', 'Blender'].includes(r.method);
   /* Ingrédient servi à côté (ex. le prosecco du Porn Star Martini) : hors du verre, il ne compte pas et ne change pas. */
   const aside = new Set(r.ings.filter(row => (r.steps || []).some(s => { const t = norm(s); return /a cote|a part\b/.test(t) && t.includes(norm(ingName(row.id)).split(' ')[0]); })).map(row => row.id));
   r.ings.forEach(row => {
@@ -1909,11 +1956,15 @@ function fitTo(r, g) {
     if (row.unit === 'à compléter') { fill = true; return; }
     const i = S.ings[row.id] || {};
     /* En grammes : environ 0,8 mL par gramme (yaourt, chocolat…), sauf le sucre, les épices et les herbes, qui ne prennent guère de place. */
-    const f = row.unit === 'g' ? (['Sirops & sucres', 'Herbes & épices'].includes(i.fam) ? null : .8) : ML[row.unit]; if (f == null) return;
+    /* Émulsifiants : un blanc d'œuf compté « 1 » fait environ 30 mL ; shaké, il monte en mousse (environ son volume en plus).
+       Quelques gouttes de Fee Foamer ne comptent pas en liquide mais donnent une mousse d'environ 25 mL. */
+    const em = EMUL[row.id];
+    if (em && shaken) foam += row.id === 'fee-foamer' ? 25 : (em.ml && (!row.unit || row.unit === 'pièce') ? qMid(row) * em.ml : qMid(row) * (ML[row.unit] || 0)) * em.foam;
+    const f = em && em.ml && (!row.unit || row.unit === 'pièce') ? em.ml : row.unit === 'g' ? (['Sirops & sucres', 'Herbes & épices'].includes(i.fam) ? null : .8) : ML[row.unit]; if (f == null) return;
     const v = qMid(row) * f, a = v * (+i.abv || 0) / 100;
     if (isLong(row.id)) { len += v; alcL += a; } else { rest += v; alcR += a; }
   });
-  const base = rest * (1 + dil), now = base + len, out = { rows: r.ings, k: 1, kr: 1, capped: false, ice, fillMl };
+  const base = rest * (1 + dil) + foam, now = base + len, out = { rows: r.ings, k: 1, kr: 1, capped: false, ice, fillMl };
   if (!now) return out;
   /* Boisson chaude versée sur la glace (cà phê sữa đá) : la glace fond et remplit le verre d'elle-même, la recette n'est pas augmentée. */
   const hot = ice !== 'sans' && r.ings.some(row => /chaud/.test(norm(ingName(row.id)))) && !(r.steps || []).some(s => /refroidi|froid/.test(norm(s)));
@@ -2073,7 +2124,7 @@ function renderShop(m) {
       <p class="hint">Une seule liste pour tout l'appareil : les recettes ajoutées s'y cumulent, avec les quantités à acheter. Ce qui est déjà dans le bar est mis de côté.</p>
       ${items.length ? `<div class="shead"><h2>Combien de verres ?</h2>${glass.length ? presetsHTML('shop-all', servCfg({}), common) : ''}</div>
         ${glass.length ? '<p class="hint">Le choix du haut s\'applique à toutes les recettes servies au verre ; chaque recette se règle ensuite séparément.</p>' : ''}
-        <div class="srecs">${rows}</div>` : `<p class="muted">La liste est vide. Une recette s'ajoute depuis sa fiche ; toutes celles d'une liste ou d'une collection s'ajoutent d'un seul geste depuis la page Listes.</p>`}
+        <div class="srecs">${rows}</div>` : `<p class="muted">La liste est vide. Une recette s'ajoute depuis sa fiche ; toutes celles d'une liste ou d'une collection s'ajoutent ensemble depuis la page Listes.</p>`}
       <div class="inline-form"><input id="shop-add-i" type="text" list="dl-shop" placeholder="Ajouter une recette du catalogue" aria-label="Ajouter une recette à la liste de courses" autocomplete="off"><button class="btn small" data-act="shop-add-name">Ajouter</button></div>
       <datalist id="dl-shop">${addable.map(r => `<option value="${esc(r.name)}"></option>`).join('')}</datalist>
     </section></div>
@@ -2117,7 +2168,7 @@ function openDetail(id, keep, back) {
     if (s.st === 'home') info.push(homeLink(s.prep, row.id));
     if (row.sub && ing) info.push(`Tout « ${esc(ing.cat)} » convient`);
     if (row.alts && row.alts.length) info.push(`Ou : ${esc(row.alts.map(a => altTxt(a, kServ)).join(' ; '))}`);
-    return `<li><span class="dot ${s.st === 'ok' ? '' : s.st}" aria-label="${{ ok: 'Dans le bar', sub: 'Substitut disponible', home: 'À faire maison', miss: 'Manquant', opt: 'Facultatif, absent' }[s.st]}"></span><span class="q">${esc(fmtQty(row, kServ))}</span><span class="nm"><button class="ing-link" data-act="ing-info" data-id="${esc(row.id)}" title="Voir la fiche de cet ingrédient">${esc(ingName(row.id))}</button>${row.opt ? OPT_TAG : ''}${row.tip ? `<small class="tip">Conseil : ${esc(row.tip)}</small>` : ''}${info.length ? `<small>${info.join(' · ')}</small>` : ''}</span></li>`;
+    return `<li><span class="dot ${s.st === 'ok' ? '' : s.st}" aria-label="${{ ok: 'Dans le bar', sub: 'Substitut disponible', home: 'À faire maison', miss: 'Manquant', opt: 'Facultatif, absent' }[s.st]}"></span><span class="q">${esc(fmtQty(row, kServ))}</span><span class="nm"><button class="ing-link" data-act="ing-info" data-id="${esc(row.id)}" title="Voir la fiche de cet ingrédient">${esc(rowName(row))}</button>${row.opt ? OPT_TAG : ''}${row.tip ? `<small class="ing-tip" title="Conseil">${esc(row.tip)}</small>` : ''}${info.length ? `<small>${info.join(' · ')}</small>` : ''}</span></li>`;
   }).join('');
   sh.innerHTML = `
   <div class="sheet-bar"><div class="sheet-bar-in"><button class="btn ghost back-c" data-act="back" aria-label="${back ? 'Retour à la collection' : 'Retour'}">‹ <span>${back ? 'Collection' : 'Retour'}</span></button><span class="grow"></span><button class="btn small primary" data-act="prepare" data-v="r" data-id="${esc(r.id)}" title="La recette en grand, étape par étape, écran allumé">Préparer</button>${ro ? '' : `<button class="btn small" data-act="share" data-id="${esc(r.id)}" aria-label="Partager" title="Partager">${SHARE_ICON}</button>`}${editBtn}${ADMIN.ok && isShared(r) && !r.community && !partyLens() ? `<button class="btn small ghost danger" data-act="retire" data-id="${esc(r.id)}">${UI.confirm === 'retire:' + r.id ? 'Confirmer le retrait' : 'Retirer'}</button>` : ''}${mine ? `<button class="btn small ghost danger" data-act="del" data-id="${esc(r.id)}">${del ? 'Confirmer' : 'Supprimer'}</button>` : ''}</div></div>
@@ -2125,9 +2176,9 @@ function openDetail(id, keep, back) {
   <div class="sheet-body"><article class="inner wide detail" style="--c:${okColor(r.color)}">
     <div class="d-left cols dz">
       <div class="d-hero dhero o1">${visual(r)}</div>${creditHTML(r)}
-      <section class="sec o6"><h2>Profil de goût</h2>${TASTE.every(([k]) => r.flavor[k] == null) ? '<p class="hint">Profil de goût non renseigné.</p>' : `<div class="taste">${TASTE.map(([k, l]) => { const v = r.flavor[k]; return `<div class="taste-row"><span>${l}</span><span class="pips${v == null ? ' unk' : ''}">${[1, 2, 3, 4, 5].map(n => `<i class="${v != null && n <= v ? 'on' : ''}"></i>`).join('')}</span><span class="tv">${v == null ? '—' : v}</span></div>`; }).join('')}</div>`}</section>
+      <section class="sec o6"><h2>Profil de goût</h2>${TASTE.every(([k]) => r.flavor[k] == null) ? '<p class="hint">Profil de goût non renseigné.</p>' : `<div class="taste">${TASTE.map(([k, l]) => { const v = r.flavor[k]; return `<div class="taste-row"><span>${l}</span><span class="pips${v == null ? ' unk' : ''}">${[1, 2, 3, 4, 5].map(n => `<i class="${v != null && n <= v ? 'on' : ''}"></i>`).join('')}</span><span class="tv">${v == null ? '—' : esc(v)}</span></div>`; }).join('')}</div>`}</section>
       ${top || ro ? '' : avis('o8')}
-      ${r.tags.length ? `<section class="sec o9"><h2>Mood</h2><div class="chips">${r.tags.map(t => `<button class="chip" data-act="by-tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></section>` : ''}
+      ${r.tags.length ? `<section class="sec o9"><h2>Style</h2><div class="chips">${r.tags.map(t => `<button class="chip" data-act="by-tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></section>` : ''}
     </div>
     <div class="d-right cols dz">
       <div class="d-head dz">
@@ -2144,8 +2195,8 @@ function openDetail(id, keep, back) {
         <p class="avail ${a.miss.length ? 'miss' : 'ok'}">${esc(availTxt)}</p>
         <ul class="ings">${rowsHTML}</ul>
         <p class="legend"><span><i class="dot"></i>${partyLens() ? esc(where.replace(/^c/, 'C')) : 'Dans le bar'}</span><span><i class="dot sub"></i>Substitut dispo</span><span><i class="dot home"></i>À faire maison</span><span><i class="dot miss"></i>Manquant</span><span><i class="dot opt"></i>Facultatif</span></p></section>
-      ${r.steps.length ? `<section class="sec o7"><h2>Préparation</h2><ol class="steps">${r.steps.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ol></section>` : ''}
-      ${r.note ? `<section class="sec o10"><h2>Notes de la recette</h2><ul class="notes">${String(r.note).split('\n').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+      ${r.steps.length ? `<section class="sec o7"><h2>Préparation</h2><ol class="steps">${r.steps.map(s => `<li><span>${esc(zZ(s))}</span></li>`).join('')}</ol></section>` : ''}
+      ${r.note ? `<section class="sec o10"><h2>Notes de la recette</h2><ul class="notes">${zZ(r.note).split('\n').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
     </div>
     <div class="d-full o11">
       ${cmBlockHTML(r)}
@@ -2205,8 +2256,8 @@ async function drawCard(r, dark) {
      puis les ingrédients et la préparation, dont le texte s'ajuste à la place qui reste. */
   const W = 1080, H = 1920, M = 60, G = 22, PAD = 36, cw = W - 2 * M, col = okColor(r.color), A = fAccent(col), C = cardPalette(A, dark);
   const css = getComputedStyle(document.documentElement), fam = k => css.getPropertyValue(k).trim() || 'sans-serif';
-  const FD = fam('--font-display'), FB = fam('--font-body'), FM = fam('--font-mono');
-  await Promise.all([`800 100px ${FD}`, `500 30px ${FB}`, `600 30px ${FB}`, `italic 400 30px ${FB}`, `500 30px ${FM}`].map(f => document.fonts.load(f, r.name + ' Zeste 0123').catch(() => { })));
+  const FD = fam('--font-display'), FB = fam('--font-body'), FM = fam('--font-mono'), FZ = fam('--font-brand');
+  await Promise.all([`800 100px ${FD}`, `500 30px ${FB}`, `600 30px ${FB}`, `italic 400 30px ${FB}`, `500 30px ${FM}`, `600 46px ${FZ}`].map(f => document.fonts.load(f, r.name + ' Zeste 0123').catch(() => { })));
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d'); ctx.textBaseline = 'alphabetic';
   const disp = s => `800 ${s}px ${FD}`, box = (x, y, w, h, c) => { ctx.fillStyle = c; rrect(ctx, x, y, w, h, 34); ctx.fill(); };
@@ -2236,7 +2287,7 @@ async function drawCard(r, dark) {
   const taste = TASTE.some(([k]) => r.flavor && r.flavor[k] != null);
   const BH = 140, colH = taste ? 2 * PAD + 40 + TASTE.length * 40 : 300;
   /* Préparation : lignes à une taille donnée, et hauteur du bloc qu'elles demandent. La photo cède la place aux étapes, jusqu'à la colonne de droite. */
-  const steps = (r.steps || []).filter(Boolean), bottom = 1742, STW = cw - 2 * PAD - 54;
+  const steps = (r.steps || []).filter(Boolean).map(zZ), bottom = 1742, STW = cw - 2 * PAD - 54;
   const stepLines = fs => { ctx.font = `500 ${fs}px ${FB}`; return steps.map(t => fWrap(ctx, fGlue(t), STW)); };
   const stepNeed = fs => { const lh = Math.round(fs * 1.3); return 2 * PAD + 44 + stepLines(fs).reduce((a, l) => a + l.length * lh + 14, 0) - 14; };
   const stepMin = steps.length ? Math.min(stepNeed(36), 600) : 0;
@@ -2292,7 +2343,7 @@ async function drawCard(r, dark) {
     const cI = two && i >= perCol ? 1 : 0, x0 = M + PAD + cI * (colW + 30), yy = y + PAD + 40 + (i - cI * perCol) * RH + 36;
     if (i - cI * perCol >= 9) return;
     ctx.font = `500 27px ${FM}`; ctx.fillStyle = C.acc; ctx.fillText(fitText(ctx, qty[i], qw - 20), x0, yy);
-    ctx.font = `500 ${two ? 29 : 32}px ${FB}`; ctx.fillStyle = C.fg; ctx.fillText(fitText(ctx, ingName(row.id) + (row.opt ? ' (facultatif)' : ''), colW - qw), x0 + qw, yy);
+    ctx.font = `500 ${two ? 29 : 32}px ${FB}`; ctx.fillStyle = C.fg; ctx.fillText(fitText(ctx, rowName(row) + (row.opt ? ' (facultatif)' : ''), colW - qw), x0 + qw, yy);
   });
   if (garn || r.rim) {
     const yy = y + ingH - PAD - 4, t = [garn ? 'Garniture : ' + garn : '', r.rim ? 'Bord : ' + rimLabel(r.rim) : ''].filter(Boolean).join(' · ');
@@ -2320,7 +2371,7 @@ async function drawCard(r, dark) {
   const fy = 1822;
   ctx.save(); ctx.translate(M, fy - 37); ctx.scale(1.9, 1.9); ctx.strokeStyle = C.fg; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.stroke(new Path2D('M3 5h18L12 15z')); ctx.stroke(new Path2D('M12 15v6M8 21h8')); ctx.restore();
-  ctx.font = `800 46px ${FD}`; ctx.fillStyle = C.fg; ctx.fillText('ZESTE', M + 56, fy);
+  ctx.font = `600 46px ${FZ}`; ctx.fillStyle = C.fg; ctx.fillText('Zeste', M + 56, fy);
   const site = (location.host + location.pathname).replace(/(index\.html)?$/, '').replace(/\/$/, '');
   ctx.font = `600 26px ${FB}`; ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, site, cw - 260), W - M, fy - 3); ctx.textAlign = 'left';
   if (!na) { ctx.font = `400 21px ${FB}`; ctx.fillText("L'abus d'alcool est dangereux pour la santé. À consommer avec modération.", M, fy + 46); }
@@ -2420,7 +2471,10 @@ function openForm(id, variantOf, keep, ver) {
   /* On ne reprend que ce qui fait la recette : ingrédients, préparation, méthode, verre, garniture, couleur et profil de goût. */
   if (base) {
     ['ings', 'steps', 'method', 'glass', 'garn', 'garnish', 'rim', 'color', 'flavor'].forEach(k => { r[k] = clone(base[k]); });
-    Object.assign(r, { parent: base.id }, keep || { name: base.name + ' (variante)' });
+    /* Variante d'une « ma version » : le contenu ajusté vient de la version, mais elle est rattachée à l'original (une version n'est
+       qu'une copie, une variante d'elle serait la variante d'une recette que personne d'autre n'a). */
+    const orig = !ver && base.ver && base.parent ? S.recipes.find(x => x.id === base.parent) : null;
+    Object.assign(r, { parent: (orig || base).id }, keep || { name: (orig || base).name + ' (variante)' });
     /* Ma version : copie complète de la recette (origine, notes, photo comprises), à ajuster. */
     if (ver) {
       ['subtitle', 'origin', 'by', 'author', 'source', 'url', 'tags', 'note', 'batch', 'easy', 'photo', 'photoPx', 'photoPy'].forEach(k => { if (base[k] !== undefined) r[k] = clone(base[k]); else delete r[k]; });
@@ -2515,8 +2569,8 @@ function openForm(id, variantOf, keep, ver) {
     <section class="sec"><h2>Profil de goût</h2><p class="hint">De 0 à 5, pour les filtres du catalogue. Un goût difficile à évaluer peut rester non renseigné (—).</p><div class="sliders">${TASTE.map(([k, l]) => { const v = r.flavor[k], u = v == null;
       /* Choix par cases (« — » = non renseigné, puis 0 à 5) : plus simple au doigt qu'un curseur, surtout sur iPhone. */
       const seg = [['', '—', 'Non renseigné'], ...[0, 1, 2, 3, 4, 5].map(n => [String(n), String(n), String(n)])].map(([val, txt, aria]) => { const on = val === '' ? u : !u && String(v) === val; return `<button type="button" class="tsg${on ? ' on' : ''}${val === '' ? ' unk-b' : ''}" data-act="taste-set" data-k="${k}" data-v="${val}" aria-pressed="${on}" aria-label="${l} : ${aria}">${txt}</button>`; }).join('');
-      return `<div class="tsl" id="sl-${k}"><span class="tsl-l" id="tl-${k}">${l}</span><input type="hidden" id="rf-${k}" value="${u ? 0 : v}"><input type="checkbox" id="uk-${k}" class="uk" data-k="${k}" hidden${u ? ' checked' : ''}><div class="tseg" role="group" aria-labelledby="tl-${k}">${seg}</div></div>`; }).join('')}</div><p class="hint">${(() => { const fo = r.ings.length ? autoForce(r) : null, a = fo != null ? estAbv(r) : null; return fo != null ? `Force estimée d'après les ingrédients : ${fo} (≈ ${a} % vol.). ` : ''; })()}Laissée sur —, la force est estimée à l'enregistrement d'après le degré des ingrédients ; elle reste modifiable ensuite.</p></section>
-    <section class="sec"><h2>Mood et tags</h2>
+      return `<div class="tsl" id="sl-${k}"><span class="tsl-l" id="tl-${k}">${l}</span><input type="hidden" id="rf-${k}" value="${u ? 0 : esc(v)}"><input type="checkbox" id="uk-${k}" class="uk" data-k="${k}" hidden${u ? ' checked' : ''}><div class="tseg" role="group" aria-labelledby="tl-${k}">${seg}</div></div>`; }).join('')}</div><p class="hint">${(() => { const fo = r.ings.length ? autoForce(r) : null, a = fo != null ? estAbv(r) : null; return fo != null ? `Force estimée d'après les ingrédients : ${fo} (≈ ${a} % vol.). ` : ''; })()}Laissée sur —, la force est estimée à l'enregistrement d'après le degré des ingrédients ; elle reste modifiable ensuite.</p></section>
+    <section class="sec"><h2>Styles</h2>
       <label class="field" for="rf-tags"><span>Tags, séparés par des virgules</span><input type="text" id="rf-tags" value="${esc(r.tags.join(', '))}" autocomplete="off"></label>
       <div class="chips">${tagsAll.map(t => `<button type="button" class="chip ${r.tags.includes(t) ? 'on' : ''}" data-act="tag-sugg" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     </section>
@@ -2542,7 +2596,7 @@ function updatePrev() {
   const p = $('#photo-prev'); if (!p) return;
   const c = okColor($('#rf-color').value), g = $('#rf-glass').value, garn = currentGarn(), rim = currentRim();
   p.style.setProperty('--c', c);
-  p.innerHTML = sheetState.photo ? `<img src="${sheetState.photo}" alt="Photo du cocktail"${sheetState.photoPx || sheetState.photoPy ? ` style="--px:${sheetState.photoPx || 0};--py:${sheetState.photoPy || 0}"` : ''}>` : glassSVG(g, c, garn, rim);
+  p.innerHTML = sheetState.photo ? `<img src="${esc(sheetState.photo)}" alt="Photo du cocktail"${sheetState.photoPx || sheetState.photoPy ? ` style="--px:${+sheetState.photoPx || 0};--py:${+sheetState.photoPy || 0}"` : ''}>` : glassSVG(g, c, garn, rim);
   $('#photo-del').hidden = !sheetState.photo;
   $('#photo-crop').hidden = !sheetState.photo;
   document.querySelectorAll('[data-act="pick-glass"]').forEach(t => t.querySelector('.gt-v').innerHTML = glassSVG(t.dataset.v, c));
@@ -2574,8 +2628,8 @@ function closePick() { $('#pick').hidden = true; unlockScroll(); const b = PICK.
 const CROP = { ptr: new Map() };
 /* Recadrage : le cadre reste fixe au centre, la photo se déplace (un doigt) et se zoome (deux doigts, molette ou curseur).
    La photo couvre toujours le cadre : on ne peut pas laisser de vide.
-   Toutes les photos (catalogue en mode admin, ou gardées sur l'appareil) au format « en croix » (voir README) : bande paysage 800 × 600 au centre
-   et colonne portrait (3:4) de 600 à 1000 px de haut, qui peut glisser à gauche ou à droite à l'intérieur du paysage
+   Toutes les photos (catalogue en mode admin, ou gardées sur l'appareil) au format « en croix » (voir docs/photos.md) : bande paysage 800 × 600 au centre
+   et colonne portrait (3:4) de 600 à 1067 px de haut (à 1067, aussi large que le paysage), qui peut glisser à gauche ou à droite à l'intérieur du paysage
    pour un verre décentré (décalage gardé dans la recette : photoPx), et le paysage monter ou descendre dans le portrait (photoPy). Coins hors des deux cadres : couleur unie.
    La photo d'origine et le réglage restent en mémoire tant que la recette n'est pas enregistrée (« Recadrer »). */
 function cropGeo() {
@@ -2596,12 +2650,12 @@ function openCrop(src, st) {
     CROP.hr = st && st.hr ? st.hr : 1.25; CROP.pxRel = st && st.pxRel ? st.pxRel : 0; CROP.pyRel = st && st.pyRel ? st.pyRel : 0;
     const f = $('#crop-frame'); f.classList.toggle('cross', CROP.cross); $('#crop-cross-rows').hidden = !CROP.cross;
     $('#crop-ch').value = Math.round(800 * CROP.hr); $('#crop-px').value = CROP.pxRel; $('#crop-py').value = CROP.pyRel;
-    $('#crop-hint').textContent = CROP.cross ? 'Faire glisser la photo pour centrer le verre ; le haut du verre (bord, garniture) doit rester dans le paysage. Zoomer à deux doigts ou avec le curseur.' : 'Faire glisser la photo pour choisir le cadrage, zoomer à deux doigts ou avec le curseur. Elle sera enregistrée au format 4:3.';
-    $('#crop-img').src = src; $('#crop').hidden = false; lockScroll();
+    $('#crop-hint').textContent = CROP.cross ? 'Faire glisser la photo pour centrer le verre ; le haut du verre (bord, garniture) doit rester dans le paysage. Zoomer à deux doigts ou avec le curseur ; dézoomer au maximum ajuste la hauteur du portrait.' : 'Faire glisser la photo pour choisir le cadrage, zoomer à deux doigts ou avec le curseur. Elle sera enregistrée au format 4:3.';
+    $('#crop-img').src = img.src; $('#crop').hidden = false; lockScroll();
     requestAnimationFrame(() => {
       CROP.W = f.clientWidth; CROP.H = f.clientHeight;
       const g = cropGeo(), iw = img.naturalWidth, ih = img.naturalHeight;
-      CROP.smin = Math.max((g.R - g.L) / iw, (g.B - g.T) / ih);
+      cropLimits(g);
       if (st && st.bandW) { CROP.s = Math.max(CROP.smin, g.bw / st.bandW); CROP.x = CROP.W / 2 - st.cx * CROP.s; CROP.y = CROP.H / 2 - st.cy * CROP.s; }
       else { CROP.s = CROP.smin; CROP.x = (CROP.W - iw * CROP.s) / 2; CROP.y = (CROP.H - ih * CROP.s) / 2; }
       drawCrop();
@@ -2610,15 +2664,51 @@ function openCrop(src, st) {
   img.onerror = () => toast('Image illisible. Formats conseillés : JPEG ou PNG.');
   img.src = src;
 }
+const CROP_HR_MAX = 4 / 3; // portrait de 1067 px de haut : 800 de large, comme le paysage
+/* Hauteur du portrait qui montre le plus de photo : le paysage prend toute sa largeur et le portrait toute sa hauteur
+   (photo de 3:4 à 4:3 : hauteur / largeur de la photo ; au-delà, 600 ou 1067 px). Plus haut, c'est la hauteur du portrait
+   qui limite le dézoom ; plus bas, c'est la largeur du paysage. */
+const cropHrBest = () => Math.min(CROP_HR_MAX, Math.max(.75, CROP.img.naturalHeight / CROP.img.naturalWidth));
+/* Mesure du dézoom, comparable quel que soit le réglage de la hauteur : largeur de photo dans le paysage (bandW), ramenée à
+   la largeur de photo dans le portrait quand celui-ci est plus bas que cropHrBest. */
+const cropMeasure = (bandW, hr) => bandW * Math.min(1, hr / cropHrBest());
+const cropBandOf = (m, hr) => m / Math.min(1, hr / cropHrBest());
+/* Limites du zoom pour le cadre actuel. smin : la photo couvre juste le paysage en largeur et le portrait en hauteur.
+   mAbs : le plus grand dézoom possible (portrait à cropHrBest), le zoom maximum en montre 8 fois moins. */
+function cropLimits(g) {
+  const iw = CROP.img.naturalWidth, ih = CROP.img.naturalHeight;
+  CROP.smin = Math.max((g.R - g.L) / iw, (g.B - g.T) / ih);
+  CROP.mAbs = Math.min(iw, ih / cropHrBest());
+  CROP.smax = g.bw / cropBandOf(CROP.mAbs / 8, CROP.hr);
+}
+/* Échelle s demandée, le point (ix, iy) de la photo restant au point (X, Y) du cadre. Sous le minimum, le portrait
+   change de hauteur (curseur Hauteur) vers cropHrBest pour montrer plus de photo, sans jamais laisser de vide :
+   il raccourcit si sa hauteur limite, il s'élargit (jusqu'à la largeur du paysage) si c'est la largeur du paysage.
+   Renvoie true si le cadre a changé (le geste à deux doigts repart alors de la nouvelle position). */
+function scaleCropAt(s, X, Y, ix, iy) {
+  let moved = false;
+  if (s < CROP.smin) {
+    const bandW = cropGeo().bw / s, m = cropMeasure(bandW, CROP.hr), best = cropHrBest(), iw = CROP.img.naturalWidth, ih = CROP.img.naturalHeight;
+    // Pas du curseur Hauteur : 1 px sur 800.
+    const hr = CROP.hr > best ? Math.max(best, Math.min(CROP.hr, Math.round(800 * ih / m) / 800))
+      : Math.min(best, Math.max(CROP.hr, Math.round(800 * best * m / iw) / 800));
+    if (hr !== CROP.hr) {
+      CROP.hr = hr; $('#crop-ch').value = Math.round(800 * hr); moved = true;
+      const g = cropGeo(); cropLimits(g); s = g.bw / cropBandOf(m, hr);
+    }
+  }
+  CROP.s = Math.min(CROP.smax, Math.max(CROP.smin, s)); CROP.x = X - ix * CROP.s; CROP.y = Y - iy * CROP.s; drawCrop();
+  return moved;
+}
 function drawCrop() {
   const i = CROP.img; if (!i) return; const g = cropGeo();
-  CROP.smin = Math.max((g.R - g.L) / i.naturalWidth, (g.B - g.T) / i.naturalHeight);
-  CROP.s = Math.min(CROP.smin * 8, Math.max(CROP.smin, CROP.s));
+  cropLimits(g);
+  CROP.s = Math.min(CROP.smax, Math.max(CROP.smin, CROP.s));
   const w = i.naturalWidth * CROP.s, h = i.naturalHeight * CROP.s;
   // La photo couvre toujours le cadre (bande paysage en largeur, colonne portrait en hauteur).
   CROP.x = Math.min(g.L, Math.max(g.R - w, CROP.x)); CROP.y = Math.min(g.T, Math.max(g.B - h, CROP.y));
   const el = $('#crop-img'); el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.transform = `translate(${CROP.x}px,${CROP.y}px)`;
-  $('#crop-zoom').value = Math.log(CROP.s / CROP.smin) / Math.log(8);
+  $('#crop-zoom').value = Math.log(CROP.mAbs / cropMeasure(g.bw / CROP.s, CROP.hr)) / Math.log(8);
   const ov = $('#crop-ov'); if (!ov) return;
   if (!CROP.cross) { ov.innerHTML = ''; return; }
   const cx = CROP.W / 2, pl = cx + g.dx - g.pw / 2, pr = cx + g.dx + g.pw / 2, by0 = g.BT, by1 = by0 + g.bh, f = v => v.toFixed(1);
@@ -2634,14 +2724,16 @@ function drawCrop() {
 /* Zoom autour d'un point du cadre (centre par défaut) : ce point reste sous le doigt. */
 function zoomCropAt(s, px, py) {
   if (!CROP.img) return; const X = px == null ? CROP.W / 2 : px, Y = py == null ? CROP.H / 2 : py;
-  const ix = (X - CROP.x) / CROP.s, iy = (Y - CROP.y) / CROP.s;
-  CROP.s = Math.min(CROP.smin * 8, Math.max(CROP.smin, s)); CROP.x = X - ix * CROP.s; CROP.y = Y - iy * CROP.s; drawCrop();
+  scaleCropAt(s, X, Y, (X - CROP.x) / CROP.s, (Y - CROP.y) / CROP.s);
 }
-function zoomCrop(v) { zoomCropAt(CROP.smin * Math.pow(8, v)); }
+/* Curseur : 0 = le plus grand dézoom (hauteur du portrait ajustée au besoin), 1 = zoom maximum. */
+function zoomCrop(v) {
+  if (CROP.img) zoomCropAt(cropGeo().bw / cropBandOf(CROP.mAbs / Math.pow(8, v), CROP.hr));
+}
 /* Hauteur du portrait : la largeur de photo couverte par le paysage ne change pas, le centre non plus. */
 function setCropHeight(h) {
   if (!CROP.img) return; const g0 = cropGeo(), bandW = g0.bw / CROP.s, cx = (CROP.W / 2 - CROP.x) / CROP.s, cy = (CROP.H / 2 - CROP.y) / CROP.s;
-  CROP.hr = h / 800; const g = cropGeo(); CROP.s = g.bw / bandW; CROP.x = CROP.W / 2 - cx * CROP.s; CROP.y = CROP.H / 2 - cy * CROP.s; drawCrop();
+  CROP.hr = Math.min(CROP_HR_MAX, h / 800); const g = cropGeo(); CROP.s = g.bw / bandW; CROP.x = CROP.W / 2 - cx * CROP.s; CROP.y = CROP.H / 2 - cy * CROP.s; drawCrop();
 }
 function closeCrop() { $('#crop').hidden = true; $('#crop-img').removeAttribute('src'); CROP.img = null; CROP.ptr.clear(); const ov = $('#crop-ov'); if (ov) ov.innerHTML = ''; unlockScroll(); }
 function finishCrop() {
@@ -2688,9 +2780,10 @@ function readImageFile(f) {
     const p = [...CROP.ptr.values()], b = CROP.drag;
     const mx = p.reduce((a, q) => a + q.x, 0) / p.length, my = p.reduce((a, q) => a + q.y, 0) / p.length;
     if (p.length > 1 && b.d) {
-      const s = Math.min(CROP.smin * 8, Math.max(CROP.smin, b.s * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) / b.d));
-      const ix = (b.mx - b.x) / b.s, iy = (b.my - b.y) / b.s; CROP.s = s; CROP.x = mx - ix * s; CROP.y = my - iy * s;
-    } else { CROP.x = b.x + mx - b.mx; CROP.y = b.y + my - b.my; }
+      if (scaleCropAt(b.s * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) / b.d, mx, my, (b.mx - b.x) / b.s, (b.my - b.y) / b.s)) base();
+      return;
+    }
+    CROP.x = b.x + mx - b.mx; CROP.y = b.y + my - b.my;
     drawCrop();
   });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(tp => fr.addEventListener(tp, e => { if (CROP.ptr.delete(e.pointerId)) base(); }));
@@ -2847,6 +2940,7 @@ document.addEventListener('click', async e => {
   if (a.startsWith('intro-') && introAct(a, b)) return;
   if (a.startsWith('cm-') && await cmAct(a, b)) return;
   if (a.startsWith('tr-') && await trAct(a, b)) return;
+  if (a.startsWith('aud-') && audAct(a)) return;
   switch (a) {
     case 'view': navView(b.dataset.v); break;
     case 'new': openForm(null); break;
@@ -3152,6 +3246,10 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('toggle', e => { const d = e.target; if (!d.dataset) return; if (d.dataset.keep) { if (d.open) UI.keep.add(d.dataset.keep); else UI.keep.delete(d.dataset.keep); return; } if (!d.dataset.acc || UI.barQ) return; if (d.open) UI.open.add(d.dataset.acc); else UI.open.delete(d.dataset.acc); }, true);
 document.addEventListener('submit', e => e.preventDefault());
+/* Touche « Rechercher » des claviers de téléphone : certains (Android) ne la signalent pas comme une touche Entrée au keydown,
+   mais le champ de recherche reçoit alors l'événement « search ». Après un passage au filtre, la recherche est vide :
+   le second appel (keydown puis search) ne fait rien. */
+document.addEventListener('search', e => { if (e.target && e.target.id === 'cf-q') searchToIngFilter(); }, true);
 document.addEventListener('keydown', e => {
   const rs = e.target.closest && e.target.closest('.rate-stars');
   if (rs) {
@@ -3160,7 +3258,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Delete' || e.key === 'Backspace' || e.key === '0') { e.preventDefault(); commitRate(rs.dataset.id, 0); return; }
   }
   if (e.key === 'Enter' && e.target.id === 'f-ing-i') { e.preventDefault(); addFilterIng(); return; }
-  if (e.key === 'Enter' && e.target.id === 'cf-q') { if (searchToIngFilter()) e.preventDefault(); return; }
+  if ((e.key === 'Enter' || e.keyCode === 13) && e.target.id === 'cf-q') { if (searchToIngFilter()) e.preventDefault(); return; }
   if (e.key === 'Enter' && e.target.id === 'shop-add-i') { e.preventDefault(); shopAddByName(); return; }
   if (e.target.id === 'nl-detail') {
     if (e.key === 'Enter') { e.preventDefault(); newListFromRecipe(sheetState.id); return; }
@@ -3235,7 +3333,19 @@ document.addEventListener('scroll', () => { if (AC.box) acPlace(); }, true);
 
 function syncTopbarH() { const t = document.querySelector('.topbar'); if (t) document.documentElement.style.setProperty('--topbar-h', t.offsetHeight + 'px'); }
 window.addEventListener('resize', syncTopbarH);
-new MutationObserver(enhanceSelects).observe(document.body, { childList: true, subtree: true });
+/* Espaces insécables avant ; : ? ! », après «, posées à l'affichage : une ligne ne commence jamais par une ponctuation.
+   Les champs et les listes de choix gardent leur texte exact (sa valeur est enregistrée). */
+const NBSP = '\u00a0', PUNCT = / (?=[;:?!»])|(?<=«) /g;
+function hardSpaces(root) {
+  if (root.nodeType === Node.TEXT_NODE) {
+    const p = root.parentElement; if (!p || p.closest('textarea,option,script,style')) return;
+    const t = root.nodeValue, u = t.replace(PUNCT, NBSP); if (u !== t) root.nodeValue = u;
+  } else if (root.nodeType === Node.ELEMENT_NODE) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) hardSpaces(w.currentNode);
+  }
+}
+hardSpaces(document.body);
+new MutationObserver(l => { enhanceSelects(); l.forEach(m => m.addedNodes.forEach(hardSpaces)); }).observe(document.body, { childList: true, subtree: true });
 (async () => {
   const navAtStart = history.state;
   await loadCachedCatalog(); await accLoad(); await adminLoad();
