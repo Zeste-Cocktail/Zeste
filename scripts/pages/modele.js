@@ -9,7 +9,7 @@ const pgLow = s => s.charAt(0).toLowerCase() + s.slice(1);
 const pgCut = (s, n) => s.length <= n ? s : s.slice(0, n - 1).replace(/[\s,;:]+\S*$/, '') + '…';
 /* JSON-LD : « < » écrit \u003c, pour qu'aucun texte ne puisse fermer la balise script. */
 const pgLD = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-const pgLogo = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18L12 15z"/><path d="M12 15v6M8 21h8"/></svg>';
+const pgLogo = '<svg width="26" height="26" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#8A2F6E"/><path d="M82 21C66 27 50 20 34 21C20 22 13 31 18 42C30 37 44 43 58 41C68 39.5 76 41 82 40ZM18 60C24 59 32 60.5 42 59C56 57 70 63 82 58C87 69 80 78 66 79C50 80 34 73 18 79Z" fill="#F7B733"/><path d="M82 21C76 23 71 24 66 24C58 31 51 36 44 41.4C49 42 53 42 57 41C66 35 74 27 82 21Z" fill="#5A1038" opacity=".28"/><path d="M82 21C76 24 71 28 66 32C50 44 34 52 18 60V79C34 71 50 64 66 52C71 48 77 43 82 40Z" fill="#FFE9BE"/></svg>';
 const pgLegal = "L'abus d'alcool est dangereux pour la santé, à consommer avec modération.";
 const pgYield = r => servCfg(r).fmt(servCfg(r).base);
 const pgAlc = r => { const a = estAbv(r); return isNA(r) ? 'Sans alcool' : a == null ? '' : `Environ ${a} % vol.`; };
@@ -79,7 +79,7 @@ ${ld.map(pgLD).join('\n')}
 <script defer src="https://cloud.umami.is/script.js" data-website-id="${PG_UMAMI}" data-auto-track="false" data-domains="zeste-cocktail.fr" data-exclude-search="true" data-exclude-hash="true" data-do-not-track="true"></script>
 <script>addEventListener('load',function(){try{if(!window.umami||localStorage.getItem('umami.disabled'))return;var r=document.referrer&&new URL(document.referrer);umami.track(function(p){return Object.assign({},p,{url:'/page/${path === '/recettes/' ? 'liste' : 'recette'}',title:'',referrer:r&&r.origin!==location.origin?r.origin:'',tag:'page'})})}catch(e){}})</script>${cm ? pgLive(cm) : ''}
 </head>
-<body${color ? ` style="--c:${okColor(color)}"` : ''}>
+<body${color ? ` style="${cVars({ color })}"` : ''}>
 <header class="top"><div class="w"><a class="brand" href="/">${pgLogo}Zeste</a><nav aria-label="Site"><a href="/recettes/">Toutes les recettes</a></nav></div></header>
 <main class="w">
 ${body}
@@ -91,7 +91,7 @@ ${body}
 `;
 }
 
-const pgLinks = (t, id, list) => list.length ? `<section><h2 id="${id}">${t}</h2><ul class="links">${list.map(v => `<li style="--c:${okColor(v.color)}"><a href="${pgPath(v)}">${glassSVG(v.glass, okColor(v.color), v.garn, v.rim)}<span>${T(v.name)}<small>${T([...new Set(v.ings.filter(x => !x.opt).map(rowName))].slice(0, 3).join(', '))}</small></span></a></li>`).join('')}</ul></section>` : '';
+const pgLinks = (t, id, list) => list.length ? `<section><h2 id="${id}">${t}</h2><ul class="links">${list.map(v => `<li style="${cVars(v)}"><a href="${pgPath(v)}">${glassSVG(v)}<span>${T(v.name)}<small>${T([...new Set(v.ings.filter(x => !x.opt).map(rowName))].slice(0, 3).join(', '))}</small></span></a></li>`).join('')}</ul></section>` : '';
 
 function pgRecipe(r) {
   const gl = garnLabel(r), par = parentOf(r), vars = allVariantsOf(r), near = nearTo(r, 6), photo = okPhoto(r.photo), alc = pgAlc(r), c = r.photoCredit;
@@ -122,7 +122,7 @@ function pgRecipe(r) {
       { '@type': 'ListItem', position: 1, name: 'Recettes', item: PG_SITE + '/recettes/' }, { '@type': 'ListItem', position: 2, name: zZ(r.name), item: PG_SITE + pgPath(r) }]
   }];
   const body = `<article>
-<div class="hero"><div class="pic">${photo ? `<img src="${img.src}" width="800" height="600" alt="${esc(img.alt)}">` : glassSVG(r.glass, okColor(r.color), r.garn, r.rim)}</div>${photo && c && c.by ? `<p class="credit">Photo${NBSP}: ${r.community ? pgWho(r, '', 'un ancien membre') : creditWho(c)}${c.lic ? ' · ' + licHTML(c.lic) + ', recadrée' : ''}</p>` : ''}</div>
+<div class="hero"><div class="pic">${photo ? `<img src="${img.src}" width="800" height="600" alt="${esc(img.alt)}">` : glassSVG(r, true)}</div>${photo && c && c.by ? `<p class="credit">Photo${NBSP}: ${r.community ? pgWho(r, '', 'un ancien membre') : creditWho(c)}${c.lic ? ' · ' + licHTML(c.lic) + ', recadrée' : ''}</p>` : ''}</div>
 <div class="head"><p class="orig">${src ? `<a href="${esc(src)}" rel="noopener noreferrer">${T(origLabel(r))}</a>` : r.community ? pgWho(r, 'Création de ', "Création d'un ancien membre") : T(origLabel(r))}</p><h1>${T(r.name)}</h1>${r.subtitle ? `<p class="subtitle">${T(r.subtitle)}</p>` : ''}${par ? `<p>Variante de <a href="${pgPath(par)}">${T(par.name)}</a></p>` : ''}
 <dl class="facts">${facts.map(([a, b]) => `<div><dt>${a}</dt><dd>${T(b)}</dd></div>`).join('')}</dl></div>
 <section class="ing"><h2>Ingrédients</h2><ul class="ings">${ings}</ul><p class="acts"><a class="btn" href="/#/recette/${r.id}">Changer les quantités dans l'appli</a></p></section>
@@ -144,7 +144,7 @@ function pgIndex(recs) {
   const rayons = [...by].filter(([, l]) => l.length).map(([k, l]) => [k, l.slice().sort(byRecName)]), slug = k => norm(k).replace(/[^a-z]+/g, '-');
   const body = `<div class="intro"><h1>Recettes de cocktails</h1><p>${recs.length} recettes en français, avec les dosages, le verre et la préparation : les classiques, leurs variantes et des cocktails sans alcool.</p>
 <nav class="jump" aria-label="Alcools">${rayons.map(([k, l]) => `<a href="#${slug(k)}">${T(k)} <span>${l.length}</span></a>`).join('')}</nav></div>
-${rayons.map(([k, l]) => `<section><h2 id="${slug(k)}">${T(k)}</h2><ul class="names">${l.map(r => `<li style="--c:${okColor(r.color)}"><a href="${pgPath(r)}">${T(r.name)}</a></li>`).join('')}</ul></section>`).join('\n')}`;
+${rayons.map(([k, l]) => `<section><h2 id="${slug(k)}">${T(k)}</h2><ul class="names">${l.map(r => `<li style="${cVars(r)}"><a href="${pgPath(r)}">${T(r.name)}</a></li>`).join('')}</ul></section>`).join('\n')}`;
   return pgPage({ path: '/recettes/', title: `${recs.length} recettes de cocktails, avec et sans alcool | Zeste Cocktail`, type: 'website',
     desc: `${recs.length} recettes de cocktails classées par alcool : gin, rhum, vodka, whisky, tequila… Dosages précis, verre, garniture et préparation étape par étape.`,
     img: { src: '/icons/og.png', w: 1200, h: 630, alt: 'Zeste Cocktail' }, body,
@@ -156,12 +156,12 @@ ${rayons.map(([k, l]) => `<section><h2 id="${slug(k)}">${T(k)}</h2><ul class="na
 function pagesRecettes() {
   S = seed();
   const recs = RECIPES.filter(r => /^[a-z0-9-]+$/.test(r.id) && r.ings.length);
-  const bg = r => mixHex(okColor(r.color), CARD.s2, .2);
+  const bg = r => mixHex(Verres.fond(okColor(r.color)), CARD.s2, .2);
   return {
     list: pgIndex(recs),
     recipes: recs.map(r => ({
       id: r.id, html: pgRecipe(r), photo: okPhoto(r.photo), py: +r.photoPy || 0, at: ((r.community ? CM.rows : CAT_ROWS ? CAT_ROWS.recipes : []).find(x => x.id === r.id) || {}).updated_at || '',
-      svg: okPhoto(r.photo) ? '' : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" color="${CARD.fg}"><rect width="1200" height="630" fill="${bg(r)}"/>${glassSVG(r.glass, okColor(r.color), r.garn, r.rim).replace('<svg class="glass"', '<svg x="396" y="45" width="408" height="533"')}</svg>`
+      svg: okPhoto(r.photo) ? '' : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" color="${CARD.fg}"><rect width="1200" height="630" fill="${bg(r)}"/>${Verres.seul(drinkOf(r), false, 'x="372" y="20" width="456" height="590"')}</svg>`
     }))
   };
 }

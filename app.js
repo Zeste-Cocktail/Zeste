@@ -600,25 +600,6 @@ const findIng = name => { const k = norm(name); if (!k) return null; return Obje
 const fmtRating = v => String(+v || 0).replace('.', ',');
 
 /* ---------- illustrations : verres, garnitures, rim ---------- */
-const GLASS = {
-  'Coupe': { o: 'M6 12H54Q50 36 30 38Q10 36 6 12Z', l: 'M9.5 18H50.5Q46.5 33.5 30 35Q13.5 33.5 9.5 18Z', stem: [30, 38, 30, 71], base: [18, 72, 42, 72], rim: [6, 12, 54], lt: 18 },
-  'Martini': { o: 'M5 10H55L30 38Z', l: 'M11 15H49L30 36.5Z', stem: [30, 38, 30, 71], base: [18, 72, 42, 72], rim: [5, 10, 55], lt: 15 },
-  'Old fashioned': { o: 'M12 30L14.5 72H45.5L48 30', l: 'M13.2 44L14.6 70.5H45.4L46.8 44Z', ice: [21, 47, 14, 13], thick: [14.5, 72, 45.5, 72], rim: [12, 30, 48], lt: 44 },
-  'Highball': { o: 'M17 8L18.5 74H41.5L43 8', l: 'M17.4 24L18.6 72.5H41.4L42.6 24Z', ice: [24, 32, 12, 11], thick: [18.5, 74, 41.5, 74], rim: [17, 8, 43], lt: 24 },
-  'Verre à vin': { o: 'M14 8Q11 38 30 41Q49 38 46 8', l: 'M13.2 21Q12.8 37 30 39Q47.2 37 46.8 21Z', stem: [30, 41, 30, 71], base: [19, 72, 41, 72], rim: [14, 8, 46], lt: 21 },
-  'Flûte': { o: 'M22 4Q19.5 40 30 45Q40.5 40 38 4', l: 'M21.4 13Q20.4 39 30 43Q39.6 39 38.6 13Z', stem: [30, 45, 30, 71], base: [21, 72, 39, 72], rim: [22, 4, 38], lt: 13 },
-  'Hurricane': { o: 'M17 6Q14 22 19 32Q23 40 20 50Q19 56 25 58H35Q41 56 40 50Q37 40 41 32Q46 22 43 6', l: 'M16.2 15Q15.6 24 19.6 32.4Q23.6 40.6 20.6 50Q19.9 55.6 25.4 56.5H34.6Q40.1 55.6 39.4 50Q36.4 40.6 40.4 32.4Q44.4 24 43.8 15Z', stem: [30, 58, 30, 71], base: [20, 72, 40, 72], rim: [17, 6, 43], lt: 15 },
-  'Mug cuivre': { o: 'M13 22L15.5 72H44.5L47 22', l: 'M13.5 32L15.6 70.5H44.4L46.5 32Z', handle: 'M46.6 30Q58 31 57 45Q56 57 45 57', rim: [13, 22, 47], lt: 32 },
-  'Timbale': { o: 'M14 20L16 72H44L46 20', l: 'M14.3 27L16.1 70.5H43.9L45.7 27Z', ice: [20, 30, 20, 9], thick: [16, 72, 44, 72], rim: [14, 20, 46], lt: 27 },
-  'Irish coffee': { o: 'M16 10L18 46Q19 50 23 50H37Q41 50 42 46L44 10', l: 'M16.4 16L18.3 45.5Q19.2 48.6 23 48.6H37Q40.8 48.6 41.7 45.5L43.6 16Z', stem: [30, 50, 30, 69], base: [21, 70, 39, 70], handle: 'M43.5 16Q53 17 52 28Q51 38 42.3 38', rim: [16, 10, 44], lt: 16 },
-  'Tasse': { o: 'M11 38L13 66Q14 72 20 72H40Q46 72 47 66L49 38', l: 'M11.4 44L13.2 65.5Q14.2 70.6 20 70.6H40Q45.8 70.6 46.8 65.5L48.6 44Z', handle: 'M48.6 44Q58 45 57 54Q56 63 46.8 62', rim: [11, 38, 49], lt: 44 },
-  'Shooter': { o: 'M20 38L22 72H38L40 38', l: 'M20.6 46L22.2 70.5H37.8L39.4 46Z', thick: [22, 72, 38, 72], rim: [20, 38, 40], lt: 46 },
-  /* Pas un verre de recette : le grand contenant de Ma verrerie (carafe, pichet, jarre, bol à punch), pour les recettes données au volume. */
-  'Grand contenant': { o: 'M24 6V18Q11 28 11 50Q11 72 30 72Q49 72 49 50Q49 28 36 18V6', l: 'M14.6 34Q12.4 41 12.4 50Q12.4 70.6 30 70.6Q47.6 70.6 47.6 50Q47.6 41 45.4 34Z', rim: [24, 6, 36], lt: 34 }
-};
-const FRUIT = Object.fromEntries(GARNISH_FRUITS.map(([k, l, c]) => [k, c]));
-/* Agrume déshydraté (garniture « …-dry », ex. wheel-orange-dry) : couleur plus sombre et ambrée, chair moins translucide. */
-const dryCol = h => { const m = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), b = [138, 82, 34]; return '#' + m.map((v, i) => Math.round(v * .6 + b[i] * .4).toString(16).padStart(2, '0')).join(''); };
 function garnLabelKey(k) {
   if (!k) return '';
   const [cut, fruit, dry] = k.split('-');
@@ -635,52 +616,18 @@ function garnLabel(r) {
 const isRimKey = k => RIMS.some(x => x[0] === k);
 const rimLabel = k => isRimKey(k) ? RIMS.find(x => x[0] === k)[1] : String(k || '').trim();
 function currentRim() { const k = $('#rf-rim').value; return k === '*' ? $('#rf-rimtxt').value.trim() : k; }
-function garnSVG(key, G) {
-  if (!key) return '';
-  const [, y, x2] = G.rim, cx = (G.rim[0] + G.rim[2]) / 2, lt = G.lt;
-  const [cut, fruit, dry] = key.split('-'), D = dry === 'dry', F = D ? dryCol(FRUIT[fruit] || '#7DB83A') : FRUIT[fruit] || '#7DB83A';
-  if (cut === 'wheel') {
-    const X = x2 - 1, Y = y - 1;
-    let s = `<g><circle cx="${X}" cy="${Y}" r="7.4" fill="${F}"/><circle cx="${X}" cy="${Y}" r="5.9" fill="${D ? '#F3C77A' : '#FFFFFF'}" fill-opacity="${D ? '.7' : '.55'}"/>`;
-    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; s += `<line x1="${X}" y1="${Y}" x2="${(X + Math.cos(a) * 5.9).toFixed(2)}" y2="${(Y + Math.sin(a) * 5.9).toFixed(2)}" stroke="${F}" stroke-width=".8"/>`; }
-    return s + `<circle cx="${X}" cy="${Y}" r="1.1" fill="${F}"/></g>`;
-  }
-  if (cut === 'wedge') return `<g><path d="M${x2 - 7.5} ${y - 5}A8.5 8.5 0 0 1 ${x2 + 7.5} ${y - 5}L${x2} ${y + 1.5}Z" fill="${F}" fill-opacity=".55"/><path d="M${x2 - 7.5} ${y - 5}A8.5 8.5 0 0 1 ${x2 + 7.5} ${y - 5}" fill="none" stroke="${F}" stroke-width="2.4" stroke-linecap="round"/><path d="M${x2} ${y + 1}L${x2 - 3.5} ${y - 7.5}M${x2} ${y + 1}L${x2 + 3.5} ${y - 7.5}" stroke="#FFFFFF" stroke-opacity=".7" stroke-width=".7"/></g>`;
-  if (cut === 'zest') return `<path d="M${x2 - 3} ${y - 1.5}c5 -3.5 8.5 .5 5.5 5c-3 4 .5 8.5 4.5 7.5" fill="none" stroke="${F}" stroke-width="2.6" stroke-linecap="round"/>`;
-  switch (key) {
-    case 'cherry': return `<g><path d="M${x2 - 2} ${y + 1.6}q1 -7 6.5 -10" fill="none" stroke="#6B4A2A" stroke-width=".9" stroke-linecap="round"/><circle cx="${x2 - 2}" cy="${y + 3.6}" r="3.5" fill="#B3172E"/><circle cx="${x2 - 3.2}" cy="${y + 2.5}" r=".95" fill="#FFFFFF" fill-opacity=".6"/></g>`;
-    case 'mint': return `<g transform="translate(${x2 - 6} ${y + 1.5})"><path d="M0 0V-10" stroke="#2F6E35" stroke-width=".8"/><g fill="#3E9A4A"><ellipse cx="-2.7" cy="-3.8" rx="3.1" ry="1.5" transform="rotate(-32 -2.7 -3.8)"/><ellipse cx="2.7" cy="-5.4" rx="3.1" ry="1.5" transform="rotate(32 2.7 -5.4)"/><ellipse cx="-2.3" cy="-8.3" rx="2.7" ry="1.3" transform="rotate(-38 -2.3 -8.3)"/><ellipse cx="2.1" cy="-9.6" rx="2.5" ry="1.25" transform="rotate(38 2.1 -9.6)"/><ellipse cx="0" cy="-11.4" rx="1.3" ry="2.3"/></g></g>`;
-    case 'coffee': return [-4.2, 0, 4.2].map((d, i) => `<g transform="rotate(${[-20, 10, 30][i]} ${cx + d} ${lt + (i === 1 ? .4 : 1.3)})"><ellipse cx="${cx + d}" cy="${lt + (i === 1 ? .4 : 1.3)}" rx="2" ry="1.35" fill="#3A2210"/><line x1="${cx + d - 1.5}" y1="${lt + (i === 1 ? .4 : 1.3)}" x2="${cx + d + 1.5}" y2="${lt + (i === 1 ? .4 : 1.3)}" stroke="#7A5232" stroke-width=".45"/></g>`).join('');
-    case 'olive': return `<g><line x1="${x2 + 4}" y1="${y - 8}" x2="${cx - 2}" y2="${lt + 12}" stroke="#9A7A4A" stroke-width=".9" stroke-linecap="round"/><ellipse cx="${cx + 1.2}" cy="${lt + 7}" rx="3.2" ry="2.5" fill="#8FA33A" stroke="#6D7F2A" stroke-width=".5"/><circle cx="${cx + 2.6}" cy="${lt + 6.4}" r="1" fill="#C8302A"/></g>`;
-    case 'berry': return `<g fill="#3A1030"><ellipse cx="${x2 - 1}" cy="${y - 7.4}" rx="1.2" ry="2" fill="#4E9A3A"/>${[[0, 0], [-2.2, -.6], [2.2, -.6], [-1.1, -2.5], [1.1, -2.5], [-1.1, 1.8], [1.1, 1.8], [0, -4]].map(([a, b]) => `<circle cx="${x2 - 1 + a}" cy="${y - 2 + b}" r="1.45"/>`).join('')}<circle cx="${x2 - 2.6}" cy="${y - 3.2}" r=".5" fill="#FFFFFF" fill-opacity=".5"/></g>`;
-    case 'pineapple': return `<g><path d="M${x2 + 2} ${y - 7}l-3.4 -6.4M${x2 + 2} ${y - 7}l0 -7.4M${x2 + 2} ${y - 7}l3.4 -6.4" stroke="#4E9A3A" stroke-width="1.5" stroke-linecap="round"/><path d="M${x2 - 5.5} ${y + 1}L${x2 + 7.5} ${y + 1}L${x2 + 2} ${y - 7.5}Z" fill="#F2C94C" stroke="#C99A2A" stroke-width=".6" stroke-linejoin="round"/><line x1="${x2 - 5.5}" y1="${y + 1}" x2="${x2 + 7.5}" y2="${y + 1}" stroke="#A8782A" stroke-width="1.6"/></g>`;
-    case 'celery': return `<g><line x1="${x2 - 7}" y1="${lt + 18}" x2="${x2 + 2}" y2="${y - 10}" stroke="#9CCB6A" stroke-width="3.2" stroke-linecap="round"/><line x1="${x2 - 6.6}" y1="${lt + 17}" x2="${x2 + 1.8}" y2="${y - 9}" stroke="#D2EBAE" stroke-width=".9"/><g fill="#5DA03E"><ellipse cx="${x2 + .5}" cy="${y - 13}" rx="1.6" ry="2.6" transform="rotate(-25 ${x2 + .5} ${y - 13})"/><ellipse cx="${x2 + 4}" cy="${y - 12}" rx="1.6" ry="2.6" transform="rotate(30 ${x2 + 4} ${y - 12})"/><ellipse cx="${x2 + 2.4}" cy="${y - 15}" rx="1.4" ry="2.3"/></g></g>`;
-  }
-  return '';
+/* Mousse, crème et bulles se déduisent des ingrédients ; un old fashioned se sert sur un gros glaçon, sauf si les étapes parlent de petits glaçons. */
+const FIZZ = /^(prosecco|champagne|cremant|cava|cidre|biere|stout|cola|limonade|tonic|soda|ginger-(ale|beer)|eau-gazeuse|eau-petillante)/;
+function drinkOf(r) {
+  const ings = r.ings || [], hot = r.method === 'À la casserole', ice = iceOf(r);
+  const cream = r.method === 'Dans le verre' && ings.some(x => /^creme-(liquide|fouettee)/.test(x.id));
+  return { g: r.glass, c: okColor(r.color), k: r.garn, r: r.rim, i: ice === 'glacons' && r.glass === 'Old fashioned' && (r.steps || []).some(s => /petits glacons/.test(norm(s))) ? 'petits' : ice,
+    m: cream ? 'creme' : !hot && ings.some(x => EMUL[x.id] && !x.opt) ? 1 : 0, b: !hot && ings.some(x => FIZZ.test(x.id) && !x.opt) };
 }
-function rimSVG(rim, G) {
-  if (!rim) return '';
-  const key = isRimKey(rim), [x1, y, x2] = G.rim, end = key && rim.includes('moitie') ? (x1 + x2) / 2 : x2, col = !key ? '#C98A4B' : rim.startsWith('sel') ? '#FFFFFF' : '#F6E7B8';
-  const row = (dy, off) => `<line x1="${x1 + .6}" y1="${y + dy}" x2="${end}" y2="${y + dy}" stroke="#A9A291" stroke-width="2.9" stroke-linecap="round" stroke-dasharray=".01 1.6" stroke-dashoffset="${off}"/><line x1="${x1 + .6}" y1="${y + dy}" x2="${end}" y2="${y + dy}" stroke="${col}" stroke-width="2.1" stroke-linecap="round" stroke-dasharray=".01 1.6" stroke-dashoffset="${off}"/>`;
-  return row(-.5, 0) + row(1.1, .8);
-}
-function glassSVG(g, color, garn, rim) {
-  const G = GLASS[g] || GLASS['Coupe'], ln = (a, w) => `<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="currentColor" stroke-width="${w}" stroke-linecap="round"/>`;
-  let s = `<svg class="glass" viewBox="-6 -14 72 94" aria-hidden="true"><path d="${G.l}" fill="${color}"/>`;
-  if (G.ice) s += `<rect x="${G.ice[0]}" y="${G.ice[1]}" width="${G.ice[2]}" height="${G.ice[3]}" rx="2" fill="#FFFFFF" fill-opacity=".28" stroke="#FFFFFF" stroke-opacity=".5"/>`;
-  if (garn === 'olive' || garn === 'celery') s += garnSVG(garn, G);
-  s += `<path d="${G.o}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`;
-  if (G.stem) s += ln(G.stem, 1.6); if (G.base) s += ln(G.base, 1.8); if (G.thick) s += ln(G.thick, 3.2);
-  if (G.handle) s += `<path d="${G.handle}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`;
-  s += rimSVG(rim, G);
-  if (garn && garn !== 'olive' && garn !== 'celery') s += garnSVG(garn, G);
-  return s + '</svg>';
-}
-function garnIcon(key) {
-  if (!key) return `<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="8" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/><line x1="9.5" y1="20.5" x2="20.5" y2="9.5" stroke="currentColor" stroke-width="1.4" opacity=".45"/></svg>`;
-  const G = { rim: [26, 28, 38], lt: 27 };
-  return `<svg viewBox="26.5 13 21 23" aria-hidden="true"><line x1="27" y1="28" x2="43" y2="28" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity=".35"/>${garnSVG(key, G)}</svg>`;
-}
+/* Dessin d'une recette. fiche : version de la recette ouverte (grand rond derrière le verre), voir verres.js. */
+const glassSVG = (r, fiche) => Verres.dessin(drinkOf(r), fiche);
+/* Couleurs d'une recette pour le CSS : --c (textes, pastilles) et --cf (fond des dessins, assombri si la couleur est très claire). */
+const cVars = r => { const c = okColor(r.color); return `--c:${c};--cf:${Verres.fond(c)}`; };
 /* Ligne d'ingrédient : étiquette « Facultatif » bien visible, et lien direct vers la préparation maison
    (son nom n'est ajouté que s'il diffère de celui de l'ingrédient, souvent identique). */
 const DICE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>';
@@ -692,7 +639,7 @@ const homeLink = (prepId, ingId) => {
 /* Proportions des photos du catalogue déjà chargées : une vue reconstruite (retour en arrière…) les reçoit dès le départ,
    sinon l'image s'afficherait un instant avec le cadrage par défaut avant son évènement « load ». */
 const PHOTO_R = new Map();
-const visual = r => { const src = okPhoto(r.photo) || reviewSrc(r); if (!src) return glassSVG(r.glass, okColor(r.color), r.garn, r.rim);
+const visual = (r, fiche) => { const src = okPhoto(r.photo) || reviewSrc(r); if (!src) return glassSVG(r, fiche);
   const k = PHOTO_R.get(src);
   const st = [k ? `--r:${k}` : '', +r.photoPx ? `--px:${+r.photoPx}` : '', +r.photoPy ? `--py:${+r.photoPy}` : ''].filter(Boolean).join(';');
   return `<img src="${esc(src)}" data-rid="${esc(r.id)}" alt="" loading="lazy" decoding="async"${st ? ` style="${st}"` : ''}>`; };
@@ -706,7 +653,7 @@ document.addEventListener('load', e => {
 document.addEventListener('error', e => {
   const i = e.target; if (!i || i.tagName !== 'IMG' || !i.dataset || !i.dataset.rid) return;
   const r = S.recipes.find(x => x.id === i.dataset.rid); if (!r) return;
-  i.insertAdjacentHTML('afterend', glassSVG(r.glass, okColor(r.color), r.garn, r.rim)); i.remove();
+  i.insertAdjacentHTML('afterend', glassSVG(r, !!i.closest('.dhero'))); i.remove();
 }, true);
 
 /* ---------- disponibilité, substitutions, dosage ---------- */
@@ -1044,7 +991,7 @@ function renderResults() {
   el.innerHTML = list.length ? list.map(({ r, a }, j) => {
     const [cls, txt] = statusPill(a), rt = S.ratings[r.id] || 0;
     const sep = seps && a._tier > 0 && (j === 0 || list[j - 1].a._tier !== a._tier) ? `<p class="res-sep"><span>${SEARCH_TIERS[a._tier]}</span></p>` : '';
-    return sep + `<button class="card" data-act="open" data-id="${esc(r.id)}" style="--c:${okColor(r.color)}">
+    return sep + `<button class="card" data-act="open" data-id="${esc(r.id)}" style="${cVars(r)}">
       <span class="cv">${visual(r)}<span class="pill ${cls}">${txt}</span></span>
       <span class="cb"><span class="cname">${esc(r.name)}</span>${r.subtitle ? `<span class="csub">${esc(r.subtitle)}</span>` : ''}<span class="cmeta">${esc(r.method)} · ${esc(r.glass)}</span>${parentOf(r) ? `<span class="cvar">${r.ver ? 'Ma version de' : 'Variante de'} ${esc(parentOf(r).name)}</span>` : ''}
       <span class="cfoot">${rt ? starsHTML(rt) : ''}${isNA(r) ? '<span class="otag">Sans alcool</span>' : r.origin === 'Original' ? `<span class="otag">${isZeste(r) ? 'Zeste' : r.by === 'other' ? 'Original' : 'Ma création'}</span>` : ''}</span></span></button>`;
@@ -1099,7 +1046,7 @@ function momentIngs(r) {
   }).join(', ');
 }
 function hcard(r, sub) {
-  return `<button class="hcard" data-act="open" data-id="${esc(r.id)}" style="--c:${okColor(r.color)}"><span class="cv">${visual(r)}${isNA(r) ? '<span class="na-pill">Sans alcool</span>' : ''}</span><span class="hname">${esc(r.name)}</span>${sub ? `<span class="hsub">${esc(sub)}</span>` : ''}</button>`;
+  return `<button class="hcard" data-act="open" data-id="${esc(r.id)}" style="${cVars(r)}"><span class="cv">${visual(r)}${isNA(r) ? '<span class="na-pill">Sans alcool</span>' : ''}</span><span class="hname">${esc(r.name)}</span>${sub ? `<span class="hsub">${esc(sub)}</span>` : ''}</button>`;
 }
 const hrow = (title, items, more) => items.length ? `<section class="hsec"><div class="shead"><h2>${title}</h2>${more || ''}</div><div class="hrow" data-row="${esc(title)}">${items.join('')}</div></section>` : '';
 function renderHome(m) {
@@ -1129,7 +1076,7 @@ function renderHome(m) {
   ${installNagHTML()}
   ${tipParty()}
   ${yearHomeHTML()}
-  ${feat ? `<section class="moment" style="--c:${okColor(feat.color)}">
+  ${feat ? `<section class="moment" style="${cVars(feat)}">
     <button class="moment-v" data-act="open" data-id="${esc(feat.id)}" aria-label="${esc(feat.name)}">${visual(feat)}</button>
     <div class="moment-t" data-act="open" data-id="${esc(feat.id)}"><p class="eyebrow">${esc(M.title)} · <span class="now-h">${esc(hour)}</span></p><h1>${esc(feat.name)}</h1><p class="lead">${esc(momentIngs(feat))}</p>
       <p class="hint">${esc(feat.method)} · ${esc(feat.glass)}${abv != null ? ` · ≈ ${abv} % vol.` : ''} · ${ok(feat) ? 'réalisable avec le bar' : 'manquant : ' + esc(an.get(feat.id).miss.map(ingName).join(', '))}</p></div>
@@ -1148,7 +1095,7 @@ function renderHome(m) {
     <h3 class="lbl">Par style</h3><div class="chips">${tags.map(t => `<button class="chip" data-act="go-tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <h3 class="lbl">Par niveau</h3><div class="chips"><button class="chip" data-act="go-easy">Facile : peu d’ingrédients, sans technique</button><button class="chip" data-act="go-na">Sans alcool</button></div></div>
   </section>
-  ${hrow('Collections', allColls().map(c => { const it = collRecipes(c); return `<button class="hcard coll-mini" data-act="open-coll" data-id="${esc(c.id)}"><span class="mosaic">${it.slice(0, 4).map(r => `<span style="--c:${okColor(r.color)}">${visual(r)}</span>`).join('')}</span><span class="hname">${esc(c.name)}</span><span class="hsub">${esc(c.curator || '')}</span></button>`; }), `<button class="btn small ghost" data-act="go-colls">Tout voir</button>`)}
+  ${hrow('Collections', allColls().map(c => { const it = collRecipes(c); return `<button class="hcard coll-mini" data-act="open-coll" data-id="${esc(c.id)}"><span class="mosaic">${it.slice(0, 4).map(r => `<span style="${cVars(r)}">${visual(r)}</span>`).join('')}</span><span class="hname">${esc(c.name)}</span><span class="hsub">${esc(c.curator || '')}</span></button>`; }), `<button class="btn small ghost" data-act="go-colls">Tout voir</button>`)}
   ${hrow('Mieux notés', top.slice(0, 14).map(r => hcard(r, fmtRating(S.ratings[r.id]) + ' ★')))}
   ${trShown() ? '' : '<p class="pro-note">Bientôt : les recettes les plus aimées et les plus préparées par l’ensemble des utilisateurs, dès qu’elles seront assez nombreuses pour que personne ne soit reconnaissable.</p>'}`;
 }
@@ -1405,7 +1352,7 @@ function savePrep() {
 /* ---------- listes et collections ---------- */
 function lrowHTML(r, own) {
   const a = analyze(r, own), rt = S.ratings[r.id] || 0, nt = S.notes[r.id] && String(S.notes[r.id].text || '').trim();
-  return `<button class="lrow" data-act="open" data-id="${esc(r.id)}"><span class="lthumb" style="--c:${okColor(r.color)}">${visual(r)}</span><span class="lname">${esc(r.name)}<small>${esc(r.method)} · ${statusPill(a)[1]}</small>${nt ? `<span class="lnote">${esc(nt)}</span>` : ''}</span>${rt ? starsHTML(rt) : '<span></span>'}</button>`;
+  return `<button class="lrow" data-act="open" data-id="${esc(r.id)}"><span class="lthumb" style="${cVars(r)}">${visual(r)}</span><span class="lname">${esc(r.name)}<small>${esc(r.method)} · ${statusPill(a)[1]}</small>${nt ? `<span class="lnote">${esc(nt)}</span>` : ''}</span>${rt ? starsHTML(rt) : '<span></span>'}</button>`;
 }
 function renderLists(m) {
   const own = ownedSet();
@@ -1455,7 +1402,7 @@ function collRecipes(c) {
 const paras = t => String(t || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
 function collCard(c) {
   const it = collRecipes(c);
-  return `<button class="coll" data-act="open-coll" data-id="${esc(c.id)}"><span class="mosaic">${it.slice(0, 4).map(r => `<span style="--c:${okColor(r.color)}">${visual(r)}</span>`).join('')}</span><span class="coll-b"><span class="curator">${esc(c.curator || '')}</span><strong>${esc(c.name)}</strong><p>${esc(c.desc || '')}</p><span class="coll-meta">${it.length} ${plural(it.length, 'recette')}</span></span></button>`;
+  return `<button class="coll" data-act="open-coll" data-id="${esc(c.id)}"><span class="mosaic">${it.slice(0, 4).map(r => `<span style="${cVars(r)}">${visual(r)}</span>`).join('')}</span><span class="coll-b"><span class="curator">${esc(c.curator || '')}</span><strong>${esc(c.name)}</strong><p>${esc(c.desc || '')}</p><span class="coll-meta">${it.length} ${plural(it.length, 'recette')}</span></span></button>`;
 }
 function renderCollTab() {
   const groups = [...COLL_GROUPS];
@@ -1466,7 +1413,7 @@ function renderCollTab() {
 function rcardHTML(r, own) {
   const a = analyze(r, own), [cls, txt] = statusPill(a);
   const mi = r.ings.map((row, i) => { const st = a.rows[i].st; return `<span class="mi ${st}"><i class="dot ${st === 'ok' ? '' : st}"></i><span>${esc(ingName(row.id))}${st === 'sub' ? ' → ' + esc(ingName(a.rows[i].by)) : st === 'home' ? ' (maison)' : ''}</span></span>`; }).join('');
-  return `<button class="rcard" data-act="open" data-id="${esc(r.id)}" style="--c:${okColor(r.color)}"><span class="cv">${visual(r)}<span class="pill ${cls}">${txt}</span></span><span class="rcard-b"><span class="cname">${esc(r.name)}</span><span class="cmeta">${esc(r.method)} · ${esc(r.glass)}</span><span class="mini-ings">${mi}</span></span></button>`;
+  return `<button class="rcard" data-act="open" data-id="${esc(r.id)}" style="${cVars(r)}"><span class="cv">${visual(r)}<span class="pill ${cls}">${txt}</span></span><span class="rcard-b"><span class="cname">${esc(r.name)}</span><span class="cmeta">${esc(r.method)} · ${esc(r.glass)}</span><span class="mini-ings">${mi}</span></span></button>`;
 }
 function openCollection(cid, keep) {
   const c = findColl(cid); if (!c) return closeSheet();
@@ -2038,7 +1985,7 @@ const GLASS_HINT = { 'Coupe': '150 à 250', 'Martini': '150 à 250', 'Old fashio
 function renderGlassesTab() {
   const types = GLASS_TYPES.filter(t => myGlasses(t).length), add = UI.glassAdd || GLASSES[0];
   const row = g => { const n = myGlasses(g.type).length, d = defGlass(g.type) === g; return `<li class="glass-row">
-    <span class="glass-ic">${glassSVG(g.type, '#E8C47A', '', '')}</span>
+    <span class="glass-ic">${Verres.dessin({ g: g.type, c: '#E8C47A' })}</span>
     <input type="text" class="gl-name" data-glass="${esc(g.id)}" data-f="name" value="${esc(g.name)}" aria-label="Nom du verre" maxlength="40">
     <span class="gl-ml"><input type="text" inputmode="numeric" data-glass="${esc(g.id)}" data-f="ml" value="${esc(g.ml)}" aria-label="Contenance de ${esc(g.name)} en mL"><span>mL</span></span>
     ${n > 1 ? `<button class="icon-btn gl-def${d ? ' on' : ''}" data-act="glass-def" data-id="${esc(g.id)}" aria-pressed="${d}" title="${d ? 'Verre par défaut' : 'Utiliser par défaut'}" aria-label="${d ? esc(g.name) + ' : verre par défaut' : 'Utiliser ' + esc(g.name) + ' par défaut'}">${d ? '★' : '☆'}</button>` : ''}
@@ -2118,7 +2065,7 @@ function renderShop(m) {
   const li = (arr, cls) => `<ul>${arr.map(([id, e]) => `<li><i class="dot ${cls}"></i><span>${esc(ingName(id))} <b class="qty">${esc(shopQty(e))}</b>${btl(id, e)}<small>${esc(e.recs.slice(0, 3).join(', '))}${e.recs.length > 3 ? '…' : ''}</small></span></li>`).join('')}</ul>`;
   const miss = group('miss'), home = group('home'), sub = group('sub'), ok = group('ok');
   const glass = items.filter(o => !batchBase(o.r)).map(o => o.x.amt), common = glass.length && glass.every(a => a === glass[0]) ? glass[0] : 0;
-  const rows = items.map(({ x, r }) => `<div class="srec"><span class="lthumb" style="--c:${okColor(r.color)}">${visual(r)}</span><button class="lname srec-n" data-act="open" data-id="${esc(r.id)}">${esc(r.name)}</button>${stepperHTML('shop-serv', r, x.amt, (servCfg(r).vol ? 'Volume pour ' : 'Verres pour ') + r.name)}<button class="icon-btn srm" data-act="shop-rm" data-id="${esc(r.id)}" aria-label="Retirer ${esc(r.name)} de la liste">×</button></div>`).join('');
+  const rows = items.map(({ x, r }) => `<div class="srec"><span class="lthumb" style="${cVars(r)}">${visual(r)}</span><button class="lname srec-n" data-act="open" data-id="${esc(r.id)}">${esc(r.name)}</button>${stepperHTML('shop-serv', r, x.amt, (servCfg(r).vol ? 'Volume pour ' : 'Verres pour ') + r.name)}<button class="icon-btn srm" data-act="shop-rm" data-id="${esc(r.id)}" aria-label="Retirer ${esc(r.name)} de la liste">×</button></div>`).join('');
   const addable = S.recipes.filter(r => !shopIn(r.id)).sort(byRecName);
   m.innerHTML = `<h1 class="view">Liste de courses</h1>
   <div class="coll-page"><div class="coll-body">
@@ -2175,9 +2122,9 @@ function openDetail(id, keep, back) {
   sh.innerHTML = `
   <div class="sheet-bar"><div class="sheet-bar-in"><button class="btn ghost back-c" data-act="back" aria-label="${back ? 'Retour à la collection' : 'Retour'}">‹ <span>${back ? 'Collection' : 'Retour'}</span></button><span class="grow"></span><button class="btn small primary" data-act="prepare" data-v="r" data-id="${esc(r.id)}" title="La recette en grand, étape par étape, écran allumé">Préparer</button>${ro ? '' : `<button class="btn small" data-act="share" data-id="${esc(r.id)}" aria-label="Partager" title="Partager">${SHARE_ICON}</button>`}${editBtn}${ADMIN.ok && isShared(r) && !r.community && !partyLens() ? `<button class="btn small ghost danger" data-act="retire" data-id="${esc(r.id)}">${UI.confirm === 'retire:' + r.id ? 'Confirmer le retrait' : 'Retirer'}</button>` : ''}${mine ? `<button class="btn small ghost danger" data-act="del" data-id="${esc(r.id)}">${del ? 'Confirmer' : 'Supprimer'}</button>` : ''}</div></div>
   ${tipPrep()}
-  <div class="sheet-body"><article class="inner wide detail" style="--c:${okColor(r.color)}">
+  <div class="sheet-body"><article class="inner wide detail" style="${cVars(r)}">
     <div class="d-left cols dz">
-      <div class="d-hero dhero o1">${visual(r)}</div>${creditHTML(r)}
+      <div class="d-hero dhero o1">${visual(r, true)}</div>${creditHTML(r)}
       <section class="sec o6"><h2>Profil de goût</h2>${TASTE.every(([k]) => r.flavor[k] == null) ? '<p class="hint">Profil de goût non renseigné.</p>' : `<div class="taste">${TASTE.map(([k, l]) => { const v = r.flavor[k]; return `<div class="taste-row"><span>${l}</span><span class="pips${v == null ? ' unk' : ''}">${[1, 2, 3, 4, 5].map(n => `<i class="${v != null && n <= v ? 'on' : ''}"></i>`).join('')}</span><span class="tv">${v == null ? '—' : esc(v)}</span></div>`; }).join('')}</div>`}</section>
       ${top || ro ? '' : avis('o8')}
       ${r.tags.length ? `<section class="sec o9"><h2>Style</h2><div class="chips">${r.tags.map(t => `<button class="chip" data-act="by-tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></section>` : ''}
@@ -2255,6 +2202,13 @@ function wrapText(ctx, t, max) {
   t.split(/\s+/).forEach(w => { const n = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(n).width > max) { out.push(cur); cur = w; } else cur = n; });
   if (cur) out.push(cur); return out;
 }
+/* Logo (icons/icon.svg) dans les images à partager : fiche de recette et fiche de soirée. */
+function drawLogo(ctx, x, y, size) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(size / 100, size / 100);
+  rrect(ctx, 0, 0, 100, 100, 22); ctx.fillStyle = '#8A2F6E'; ctx.fill();
+  [['M82 21C66 27 50 20 34 21C20 22 13 31 18 42C30 37 44 43 58 41C68 39.5 76 41 82 40ZM18 60C24 59 32 60.5 42 59C56 57 70 63 82 58C87 69 80 78 66 79C50 80 34 73 18 79Z', '#F7B733'], ['M82 21C76 23 71 24 66 24C58 31 51 36 44 41.4C49 42 53 42 57 41C66 35 74 27 82 21Z', 'rgba(90,16,56,.28)'], ['M82 21C76 24 71 28 66 32C50 44 34 52 18 60V79C34 71 50 64 66 52C71 48 77 43 82 40Z', '#FFE9BE']].forEach(([p, c]) => { ctx.fillStyle = c; ctx.fill(new Path2D(p)); });
+  ctx.restore();
+}
 async function drawCard(r, dark) {
   /* Même charte que la fiche de la soirée (fiche.js) : fond teinté, blocs arrondis, pastille penchée, accent tiré de la couleur du cocktail,
      clair ou sombre. Haut : nom ; puis la photo (ou le verre dessiné) avec, à côté, l'essentiel et le profil de goût ;
@@ -2320,9 +2274,9 @@ async function drawCard(r, dark) {
     if (c && c.by) { const t = `Photo : ${c.by}${c.lic ? ' · ' + c.lic : ''}`; ctx.font = `500 20px ${FB}`; const tw = Math.min(pw - 40, ctx.measureText(t).width);
       ctx.fillStyle = 'rgba(0,0,0,.5)'; rrect(ctx, M + 16, y + ph - 50, tw + 24, 34, 17); ctx.fill(); ctx.fillStyle = '#FFFFFF'; ctx.fillText(fitText(ctx, t, pw - 40), M + 28, y + ph - 26); }
   } else {
-    const svg = glassSVG(r.glass, col, r.garn, r.rim).replace('<svg class="glass"', `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="940" style="color:${dark ? '#EEE9EC' : CARD.fg}"`);
+    const svg = Verres.seul({ ...drinkOf(r), c: col }, dark, 'width="780" height="1008"');
     const g = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)).catch(() => null);
-    if (g) { const gh = Math.min(ph * .82, pw * .94 * 94 / 72), gw = gh * 72 / 94; ctx.drawImage(g, M + (pw - gw) / 2, y + (ph - gh) / 2, gw, gh); }
+    if (g) { const gh = Math.min(ph * .92, pw * .94 * 168 / 130), gw = gh * 130 / 168; ctx.drawImage(g, M + (pw - gw) / 2, y + (ph - gh) / 2, gw, gh); }
   }
   ctx.restore();
   if (taste) {
@@ -2374,9 +2328,8 @@ async function drawCard(r, dark) {
 
   // ----- Pied -----
   const fy = 1822;
-  ctx.save(); ctx.translate(M, fy - 37); ctx.scale(1.9, 1.9); ctx.strokeStyle = C.fg; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.stroke(new Path2D('M3 5h18L12 15z')); ctx.stroke(new Path2D('M12 15v6M8 21h8')); ctx.restore();
-  ctx.font = `600 46px ${FZ}`; ctx.fillStyle = C.fg; ctx.fillText('Zeste Cocktail', M + 56, fy);
+  drawLogo(ctx, M, fy - 38, 46);
+  ctx.font = `600 46px ${FZ}`; ctx.fillStyle = C.fg; ctx.fillText('Zeste Cocktail', M + 60, fy);
   // Adresse à recopier : celle de la recette quand elle a sa page et qu'elle tient en entier, sinon celle du site.
   const home = (location.host + location.pathname).replace(/(index\.html)?$/, '').replace(/\/$/, ''), page = hasPage(r) ? shareLink(r).replace(/^https:\/\/|\/$/g, '') : '';
   const fits = page && [26, 24, 22, 20].find(n => { ctx.font = `600 ${n}px ${FB}`; return ctx.measureText(page).width <= cw - 400; });
@@ -2514,7 +2467,7 @@ function openForm(id, variantOf, keep, ver) {
       <label class="field" for="rf-sub"><span>Sous-titre ou autre nom (facultatif)</span><input type="text" id="rf-sub" value="${esc(r.subtitle || '')}" placeholder="ex. Cucumber agua fresca" autocomplete="off"><small class="hint">Affiché sous le nom, et retrouvé par la recherche.</small></label>
       ${ver ? `<p class="hint">Version personnelle de ${esc((pCur || {}).name || '')} : l'original reste visible dans l'appli, avec un lien vers cette version.</p>` : ''}<label class="field" for="rf-parent"${ver ? ' hidden' : ''}><span>Variante de (facultatif)</span><input type="text" id="rf-parent" list="dl-recipes" value="${esc(pCur ? pLabel(pCur) : '')}" placeholder="ex. Margarita" autocomplete="off"><small class="hint">Choisir la recette de base dans la liste : la fiche affichera « Variante de … » avec un lien vers elle, et la recette de base listera ses variantes. Effacer le champ pour retirer le lien.</small></label>
       <div class="photo-box" id="photo-box">
-        <div class="photo-prev" id="photo-prev" style="--c:${okColor(r.color)}"></div>
+        <div class="photo-prev" id="photo-prev" style="${cVars(r)}"></div>
         <div class="photo-ctrl">
           <button type="button" class="btn small" data-act="photo-pick">Choisir une photo</button><input type="file" id="rf-photo" accept="image/*" class="file-hidden" tabindex="-1" aria-hidden="true">
           <button type="button" class="btn small" data-act="photo-crop" id="photo-crop" hidden>Recadrer</button>
@@ -2602,13 +2555,13 @@ function syncOrig() { const o = $('#rf-origin').value === 'Original', other = $(
 function updatePrev() {
   const p = $('#photo-prev'); if (!p) return;
   const c = okColor($('#rf-color').value), g = $('#rf-glass').value, garn = currentGarn(), rim = currentRim();
-  p.style.setProperty('--c', c);
-  p.innerHTML = sheetState.photo ? `<img src="${esc(sheetState.photo)}" alt="Photo du cocktail"${sheetState.photoPx || sheetState.photoPy ? ` style="--px:${+sheetState.photoPx || 0};--py:${+sheetState.photoPy || 0}"` : ''}>` : glassSVG(g, c, garn, rim);
+  p.style.setProperty('--c', c); p.style.setProperty('--cf', Verres.fond(c));
+  p.innerHTML = sheetState.photo ? `<img src="${esc(sheetState.photo)}" alt="Photo du cocktail"${sheetState.photoPx || sheetState.photoPy ? ` style="--px:${+sheetState.photoPx || 0};--py:${+sheetState.photoPy || 0}"` : ''}>` : Verres.dessin({ g, c, k: garn, r: rim, i: (document.querySelector('#rf-ices .on') || { dataset: {} }).dataset.v }, true);
   $('#photo-del').hidden = !sheetState.photo;
   $('#photo-crop').hidden = !sheetState.photo;
-  document.querySelectorAll('[data-act="pick-glass"]').forEach(t => t.querySelector('.gt-v').innerHTML = glassSVG(t.dataset.v, c));
+  document.querySelectorAll('[data-act="pick-glass"]').forEach(t => t.querySelector('.gt-v').innerHTML = Verres.dessin({ g: t.dataset.v, c }));
   const fruit = ($('#rf-gfruit').value || 'lime') + ($('#rf-gdry') && $('#rf-gdry').checked ? '-dry' : '');
-  document.querySelectorAll('[data-act="pick-garn"]').forEach(t => { const k = t.dataset.v; t.querySelector('.gt-v').innerHTML = garnIcon(k === 'none' ? '' : CUT_KEYS.includes(k) ? k + '-' + fruit : k); });
+  document.querySelectorAll('[data-act="pick-garn"]').forEach(t => { const k = t.dataset.v; t.querySelector('.gt-v').innerHTML = Verres.vignette(k === 'none' ? '' : CUT_KEYS.includes(k) ? k + '-' + fruit : k); });
 }
 function hexToHsl(h) { const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let H = 0, Sa = 0; const L = (mx + mn) / 2; if (d) { Sa = d / (1 - Math.abs(2 * L - 1)); H = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; H *= 60; if (H < 0) H += 360; } return [Math.round(H), Math.round(Sa * 100), Math.round(L * 100)]; }
 function hslToHex(h, s, l) { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); }
@@ -3091,7 +3044,7 @@ document.addEventListener('click', async e => {
     case 'pick-chip': $('#' + b.dataset.for).value = b.dataset.v; pickIn(b.parentElement, b, '.chip'); if (b.dataset.for === 'rf-rim') { const t = $('#rf-rimtxt'); t.closest('label').hidden = b.dataset.v !== '*'; if (b.dataset.v === '*') t.focus(); updatePrev(); } break;
     case 'pick-glass': $('#rf-glass').value = b.dataset.v; pickIn(b.parentElement, b, '.gt'); updatePrev();
       if (!$('#rf-ice').value) { const k = iceGuess({ glass: b.dataset.v, method: $('#rf-method').value, steps: $('#rf-steps').value.split('\n') }), c = $('#rf-ices').querySelector(`[data-v="${k}"]`); if (c) pickIn(c.parentElement, c, '.chip'); } break;
-    case 'pick-ice': $('#rf-ice').value = b.dataset.v; pickIn(b.parentElement, b, '.chip'); break;
+    case 'pick-ice': $('#rf-ice').value = b.dataset.v; pickIn(b.parentElement, b, '.chip'); updatePrev(); break;
     case 'pick-garn': $('#rf-gcut').value = b.dataset.v; pickIn(b.parentElement, b, '.gt'); $('#gfruits').hidden = !CUT_KEYS.includes(b.dataset.v); updatePrev(); break;
     case 'taste-set': { const k = b.dataset.k, val = b.dataset.v; $('#uk-' + k).checked = val === ''; if (val !== '') $('#rf-' + k).value = val;
       b.parentElement.querySelectorAll('.tsg').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); break; }

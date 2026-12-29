@@ -34,6 +34,7 @@ Navigateur (appli)                         Supabase (eu-west-1)
 | `communaute.js` | Publications pour tous, signalements, nom affiché, écran Modération, Conditions d'utilisation |
 | `tendances.js` | Rangées « Les plus aimés » et « Préparés en ce moment » |
 | `audience.js` | Mesure d'audience sans cookie (Umami Cloud, UE) |
+| `verres.js` | Dessins des verres en papier découpé (`Verres`) : version des listes et version de la fiche ouverte, garnitures, glace ; servent aussi aux pages de recettes |
 | `app.js` | Cœur de l'appli : état, stockage, catalogue en ligne, vues, formulaire, verrerie, partage, événements |
 | `sw.js` | Service worker : cache de l'appli (`VERSION`) et cache des photos (`photos-zeste`) |
 | `manifest.webmanifest` | Nom, icônes, couleurs et captures de l'appli installée |

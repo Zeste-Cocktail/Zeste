@@ -399,9 +399,8 @@ async function ficheDraw(f, named, dark) {
 
   // ----- Pied : marque, adresse, mentions -----
   const fy = 1822;
-  ctx.save(); ctx.translate(M, fy - 37); ctx.scale(1.9, 1.9); ctx.strokeStyle = C.fg; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.stroke(new Path2D('M3 5h18L12 15z')); ctx.stroke(new Path2D('M12 15v6M8 21h8')); ctx.restore();
-  ctx.font = `600 46px ${FZ}`; ctx.fillStyle = C.fg; ctx.fillText('Zeste Cocktail', M + 56, fy);
+  drawLogo(ctx, M, fy - 38, 46);
+  ctx.font = `600 46px ${FZ}`; ctx.fillStyle = C.fg; ctx.fillText('Zeste Cocktail', M + 60, fy);
   const site = (location.host + location.pathname).replace(/(index\.html)?$/, '').replace(/\/$/, '');
   ctx.font = `600 26px ${FB}`; ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, site, cw - 420), W - M, fy - 3); ctx.textAlign = 'left';
   const vol = f.est && laid.some(r => r.cells.some(c => ['spirit', 'duel', 'citrus'].includes(c.x.k)));
