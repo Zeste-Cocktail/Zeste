@@ -434,7 +434,7 @@ async function cmAfterMod() {
 function cmPreviewHTML(r) {
   if (!r) return '<p class="warn">Recette illisible : à refuser (recette incomplète).</p>';
   const meta = [r.method, r.glass, garnLabel(r)].filter(Boolean).map(esc).join(' · ');
-  return `<div class="mod-prev" style="--c:${okColor(r.color)}">
+  return `<div class="mod-prev" style="${cVars(r)}">
     ${r.photo ? `<img src="${esc(r.photo)}" alt="Photo de la recette" loading="lazy">` : '<p class="hint">Sans photo.</p>'}
     <div><h3>${esc(r.name)}</h3>${r.subtitle ? `<p class="subtitle">${esc(r.subtitle)}</p>` : ''}<p class="hint">${meta}</p>
     <ul class="plain">${r.ings.map(i => `<li>${esc(fmtQty(i, 1))} ${esc(rowName(i))}${i.opt ? ' (facultatif)' : ''}</li>`).join('')}</ul>

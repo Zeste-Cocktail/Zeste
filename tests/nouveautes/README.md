@@ -131,3 +131,11 @@ fiche image, lien de party.
 CATALOGUE=<dossier des tables en JSON> scripts/construire-site.sh /tmp/site
 SITE=/tmp/site CATALOGUE=<même dossier> PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/pages-recettes.mjs
 ```
+
+`verres.mjs` (dessins de `verres.js`) : toutes les combinaisons de verre, garniture, bord et glace donnent un SVG valide ; glaçons jamais l'un
+dans l'autre ; un seul gros glaçon dans un old fashioned, sauf glace pilée ou petits glaçons ; mousse, crème et bulles d'après les ingrédients ;
+grand rond sur la fiche ouverte seulement ; valeurs hostiles ; aperçu du formulaire.
+
+```sh
+PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/verres.mjs
+```

@@ -84,7 +84,7 @@ function carnetTabHTML() {
   shown.forEach(e => { const d = new Date(e.t), k = d.getFullYear() * 12 + d.getMonth(); let g = groups[groups.length - 1]; if (!g || g.k !== k) groups.push(g = { k, d, l: [] }); g.l.push(e); });
   const row = e => {
     const r = recs.get(e.r), when = cap1(carnetWhen(e.t, true).replace(/^le /, '')), sub = `${when}${e.n > 1 ? ` · ${e.n} verres` : ''}`;
-    const main = r ? `<button class="lrow" data-act="open" data-id="${esc(r.id)}"><span class="lthumb" style="--c:${okColor(r.color)}">${visual(r)}</span><span class="lname">${esc(r.name)}<small>${esc(sub)}</small></span><span></span></button>`
+    const main = r ? `<button class="lrow" data-act="open" data-id="${esc(r.id)}"><span class="lthumb" style="${cVars(r)}">${visual(r)}</span><span class="lname">${esc(r.name)}<small>${esc(sub)}</small></span><span></span></button>`
       : `<div class="lrow gone"><span class="lthumb"></span><span class="lname">${esc(e.nm || 'Recette supprimée')}<small>${esc(sub)} · recette supprimée</small></span><span></span></div>`;
     return `<div class="crow">${main}<button class="btn small ghost" data-act="carnet-del" data-id="${esc(e.id)}" aria-label="Retirer ${esc(r ? r.name : e.nm || 'cette entrée')} du carnet">Retirer</button></div>`;
   };
