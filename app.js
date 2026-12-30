@@ -1,7 +1,7 @@
 /* Zeste : logique de l'application. Les données de départ sont dans data.js. */
 'use strict';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const KEY = 'zeste-v1';
 const UNITS = [['ml', 'mL'], ['cl', 'cL'], ['oz', 'oz (→ mL)'], ['cup', 'cup (→ mL)'], 'g', ['', 'sans unité'], 'trait', 'goutte', 'c. de bar', 'c. à café', 'c. à soupe', 'pièce', 'feuille', 'brin', 'quartier', 'tranche', ['zeste', 'Zeste'], 'pincée', 'à compléter'];
 const UNIT_LBL = { ml: 'mL', cl: 'cL', oz: 'oz', zeste: 'Zeste' }; // unités affichées (SI : litre en L majuscule ; Zeste avec la majuscule de l'appli)
@@ -1049,6 +1049,13 @@ function hcard(r, sub) {
   return `<button class="hcard" data-act="open" data-id="${esc(r.id)}" style="${cVars(r)}"><span class="cv">${visual(r)}${isNA(r) ? '<span class="na-pill">Sans alcool</span>' : ''}</span><span class="hname">${esc(r.name)}</span>${sub ? `<span class="hsub">${esc(sub)}</span>` : ''}</button>`;
 }
 const hrow = (title, items, more) => items.length ? `<section class="hsec"><div class="shead"><h2>${title}</h2>${more || ''}</div><div class="hrow" data-row="${esc(title)}">${items.join('')}</div></section>` : '';
+/* Collections de saison : une rangée en haut de l'accueil pendant leur mois (0 = janvier), chaque année.
+   Rien si la collection manque au catalogue ou si aucune de ses recettes n'est sur l'appareil. */
+const SEASON_COLLS = [{ id: 'janvier-sans-alcool', month: 0 }];
+function seasonColl(now) {
+  const s = SEASON_COLLS.find(x => x.month === now.getMonth());
+  return (s && COLLECTIONS.find(c => c.id === s.id)) || null;
+}
 function renderHome(m) {
   const now = new Date(), h = now.getHours(), M = moment(hourOf(now)), own = ownedSet(), seed = daySeed(now.toDateString() + M.key);
   const an = new Map(S.recipes.map(r => [r.id, analyze(r, own)]));
@@ -1060,7 +1067,8 @@ function renderHome(m) {
   const feat = picks[0];
   const late = (h < 6) && !UI.lateOk;
   const ready = picShuffled(S.recipes.filter(ok), seed, HOME_PIC.row).sort((a, b) => (S.ratings[b.id] || 0) - (S.ratings[a.id] || 0));
-  const naList = picShuffled(S.recipes.filter(isNA), seed, HOME_PIC.row);
+  const season = seasonColl(now), seasonRecs = season ? picShuffled(collRecipes(season), seed, HOME_PIC.row) : [];
+  const naList = picShuffled(S.recipes.filter(r => isNA(r) && !seasonRecs.includes(r)), seed, HOME_PIC.row); // pas deux fois les mêmes cartes
   const near = picShuffled(S.recipes.filter(r => an.get(r.id).miss.length === 1), seed, HOME_PIC.row);
   const bc = findColl('grandes-quantites'), batch = bc ? collRecipes(bc) : [];
   const seen = Object.entries(S.views || {}).sort((a, b) => b[1].t - a[1].t).map(([id]) => S.recipes.find(r => r.id === id)).filter(Boolean);
@@ -1082,6 +1090,7 @@ function renderHome(m) {
       <p class="hint">${esc(feat.method)} · ${esc(feat.glass)}${abv != null ? ` · ≈ ${abv} % vol.` : ''} · ${ok(feat) ? 'réalisable avec le bar' : 'manquant : ' + esc(an.get(feat.id).miss.map(ingName).join(', '))}</p></div>
   </section>` : ''}
   ${freshHomeHTML(an)}
+  ${season ? hrow(esc(season.name), seasonRecs.map(r => hcard(r, ok(r) ? 'Réalisable' : 'Manque ' + an.get(r.id).miss.length)), `<button class="btn small ghost" data-act="open-coll" data-id="${esc(season.id)}">Tout voir</button>`) : ''}
   ${hrow(`Aussi pour ${M.key === 'apero' ? 'l’apéro' : M.key === 'matin' ? 'ce matin' : M.key === 'midi' ? 'ce midi' : M.key === 'aprem' ? 'cet après-midi' : M.key === 'soiree' ? 'ce soir' : 'la fin de soirée'}`, picks.slice(1, 13).map(r => hcard(r, ok(r) ? 'Réalisable' : 'Manque ' + an.get(r.id).miss.length)))}
   ${hrow('Réalisables avec le bar', ready.slice(0, 14).map(r => hcard(r, S.ratings[r.id] ? fmtRating(S.ratings[r.id]) + ' ★' : r.method)), `<button class="btn small ghost" data-act="go-cat" data-v="ok">Tout voir</button>`)}
   ${trHomeHTML()}

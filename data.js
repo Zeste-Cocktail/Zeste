@@ -2,7 +2,7 @@
    Les étapes sont rédigées pour Zeste. */
 'use strict';
 
-const DATA_VERSION = 35;
+const DATA_VERSION = 36;
 
 /* Familles du bar, dans l'ordre d'affichage. Les sous-familles s'affichent en volets dépliables. */
 const FAMILIES = [
@@ -2288,6 +2288,19 @@ const COLLECTIONS = [
       { type: 'recipes', title: 'Spritz et bulles', cols: 3, ids: ['spritz', 'campari-spritz', 'negroni-sbagliato'] },
       { type: 'recipes', title: 'Amers', cols: 3, ids: ['americano', 'negroni', 'campari-orange'] },
       { type: 'tip', text: 'Le prosecco doit être très froid et versé en premier dans un spritz : les bulles remontent et mélangent le verre sans remuer.' }
+    ] },
+  /* Mise en avant sur l'accueil tout le mois de janvier (SEASON_COLLS, app.js). « Dry January » est une marque d'Alcohol Change UK :
+     le nom du défi est cité dans le texte, pas dans le titre. Quelques recettes ne sont que dans le catalogue en ligne. */
+  { id: 'janvier-sans-alcool', group: 'Sans alcool', name: 'Janvier sans alcool', curator: 'Sélection Zeste', desc: 'Dix-huit cocktails sans alcool pour le Dry January : des bulles, des épices, de l’amertume et trois boissons chaudes.',
+    blocks: [
+      { type: 'text', title: 'Un mois de pause', text: 'Du 1er au 31 janvier, le Dry January, ou Défi de janvier, propose un mois sans alcool. Ces recettes gardent ce qui fait un cocktail : un équilibre entre le sucre et l’acidité, de l’amertume, des épices, des bulles.' },
+      { type: 'recipes', title: 'Longs et pétillants', cols: 3, ids: ['ginger-no-jito', 'concombre-menthe', 'grenade-menthe', 'pomme-cannelle-fizz', 'pamplemousse-romarin', 'lime-rickey'] },
+      { type: 'text', title: 'La liste de courses', text: 'Pour les recettes pétillantes : des citrons verts et jaunes, de la menthe, du romarin, un concombre, de l’eau gazeuse, de la ginger beer, des jus de pomme, de grenade et de pamplemousse, des sirops de sucre, de cannelle et de menthe.' },
+      { type: 'recipes', title: 'Fruités et acidulés', cols: 3, ids: ['brume-earl-grey', 'pinch-hitter', 'distinguished-guest', 'dawn-patrol', 'prohibition-daisy', 'big-juicy'] },
+      { type: 'tip', text: 'La plupart des bitters contiennent de l’alcool, environ 45 % pour l’Angostura. Pour un verre vraiment sans alcool, choisir des bitters sans alcool.' },
+      { type: 'recipes', title: 'Au café, pour l’amertume', cols: 3, ids: ['espresso-tonic', 'cold-brew-julep', 'pineapple-espresso-tonic'] },
+      { type: 'recipes', title: 'Au chaud', cols: 3, ids: ['cidre-chaud', 'the-gingembre-citron', 'golden-milk'] },
+      { type: 'text', title: 'Avant un arrêt complet', text: 'En cas de consommation quotidienne ou importante, un arrêt brutal peut être dangereux : en parler d’abord à un médecin. Alcool Info Service répond au 0 980 980 930, de 8 h à 23 h, tous les jours (appel anonyme et non surtaxé).' }
     ] },
   { id: 'sans-alcool-classiques', group: 'Sans alcool', name: 'Les classiques sans alcool', curator: 'Sélection Zeste', desc: 'Des boissons pensées sans alcool dès le départ, du Shirley Temple aux créations de bars.',
     blocks: [

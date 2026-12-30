@@ -139,3 +139,11 @@ grand rond sur la fiche ouverte seulement ; valeurs hostiles ; aperçu du formul
 ```sh
 PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/verres.mjs
 ```
+
+`saison.mjs` : collection « Janvier sans alcool » (1.1.0). Rangée de l'accueil du 1er au 31 janvier seulement, chaque année ; 18 recettes
+sans ingrédient alcoolisé ; rien en double dans la rangée « Sans alcool » ; collection ouverte, retour depuis une fiche, mise en garde ;
+collection absente du catalogue ; ordinateur en thème sombre. Avec `CATALOGUE=<dossier des tables en JSON>`, catalogue en ligne imité.
+
+```sh
+PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/saison.mjs
+```

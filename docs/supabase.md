@@ -23,6 +23,8 @@ sur une base neuve, les lancer dans l'ordre ci-dessous dans Supabase › SQL Edi
 Scripts de données, déjà lancés sur la base en ligne et inutiles sur une base neuve qui reçoit le catalogue à jour :
 `verrerie-glace.sql`, `verrerie-corrections.sql`, `volume-tablee.sql`, `textes-impersonnels.sql`.
 
+`janvier-sans-alcool.sql` (1.1.0) : collection « Janvier sans alcool », à lancer avant la mise en ligne de la 1.1.0.
+
 `modeles-emails.md` : modèles des e-mails d'Auth (confirmation, mot de passe oublié, code de suppression), à coller dans
 Authentication › Emails › Templates. Le reste de la mise en route d'Auth (SMTP Brevo, URL, limites) est dans [comptes.md](comptes.md).
 
