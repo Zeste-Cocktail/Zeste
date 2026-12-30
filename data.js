@@ -1579,7 +1579,8 @@ const RECIPE_EDITS = {
   },
   'cinderella': {
     flavor: {"su": 3, "ac": 2, "am": 1, "as": 0, "fo": 0},
-    ings: [{"id": "orange", "qty": 60, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "ananas", "qty": 45, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "citron", "qty": 22.5, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "grenadine", "qty": 5, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "angostura", "qty": 3, "unit": "trait", "sub": false, "opt": false, "alts": []}, {"id": "eau-gazeuse", "qty": 0, "unit": "à compléter", "sub": false, "opt": false, "alts": []}]
+    ings: [{"id": "orange", "qty": 60, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "ananas", "qty": 45, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "citron", "qty": 22.5, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "grenadine", "qty": 5, "unit": "ml", "sub": false, "opt": false, "alts": []}, {"id": "bitters-sans-alcool", "qty": 3, "unit": "trait", "sub": false, "opt": false, "alts": []}, {"id": "eau-gazeuse", "qty": 0, "unit": "à compléter", "sub": false, "opt": false, "alts": []}],
+    note: "Avec des bitters classiques, comme l’Angostura, la boisson contient un peu d’alcool."
   },
   'citronnade-maison': {
     garn: "mint",
@@ -2293,7 +2294,7 @@ const COLLECTIONS = [
      le nom du défi est cité dans le texte, pas dans le titre. Quelques recettes ne sont que dans le catalogue en ligne. */
   { id: 'janvier-sans-alcool', group: 'Sans alcool', name: 'Janvier sans alcool', curator: 'Sélection Zeste', desc: 'Dix-huit cocktails sans alcool pour le Dry January : des bulles, des épices, de l’amertume et trois boissons chaudes.',
     blocks: [
-      { type: 'text', title: 'Un mois de pause', text: 'Du 1er au 31 janvier, le Dry January, ou Défi de janvier, propose un mois sans alcool. Ces recettes gardent ce qui fait un cocktail : un équilibre entre le sucre et l’acidité, de l’amertume, des épices, des bulles.' },
+      { type: 'text', title: 'Un mois de pause', text: 'Du 1er au 31 janvier, le Dry January, ou Défi de janvier, propose un mois sans alcool pour faire le point sur sa consommation. L’alcool augmente le risque de plusieurs cancers et d’hypertension ; boire moins réduit ce risque.\n\nCes recettes gardent ce qui fait un cocktail : un équilibre entre le sucre et l’acidité, de l’amertume, des épices, des bulles.' },
       { type: 'recipes', title: 'Longs et pétillants', cols: 3, ids: ['ginger-no-jito', 'concombre-menthe', 'grenade-menthe', 'pomme-cannelle-fizz', 'pamplemousse-romarin', 'lime-rickey'] },
       { type: 'text', title: 'La liste de courses', text: 'Pour les recettes pétillantes : des citrons verts et jaunes, de la menthe, du romarin, un concombre, de l’eau gazeuse, de la ginger beer, des jus de pomme, de grenade et de pamplemousse, des sirops de sucre, de cannelle et de menthe.' },
       { type: 'recipes', title: 'Fruités et acidulés', cols: 3, ids: ['brume-earl-grey', 'pinch-hitter', 'distinguished-guest', 'dawn-patrol', 'prohibition-daisy', 'big-juicy'] },
