@@ -92,7 +92,7 @@ La page « Confidentialité » de l'appli (`renderPrivacy` dans `app.js`) dit la
 
 - Contrats de sous-traitance (DPA, article 28) : aucun à signer à part, ils sont acceptés avec les conditions à la création des comptes.
   Supabase : https://supabase.com/legal/dpa (copie dans le tableau de bord, organisation › Legal Documents). Brevo : partie « Data Processing
-  Agreement » de https://www.brevo.com/fr/legal/termsofuse/. Umami : https://umami.is/umami-dpa.pdf. À garder : un PDF de chacun et la date de
-  création de chaque compte (à noter ici).
+  Agreement » de https://www.brevo.com/fr/legal/termsofuse/. Umami : https://umami.is/umami-dpa.pdf. À garder : un PDF de chacun.
+  Acceptés à la création des comptes : Supabase le 1er décembre 2026 (création de l'organisation), Brevo le 9 décembre 2026, Umami le 15 décembre 2026.
 - Vérifier que le site est bien dans la région UE d'Umami.
 - Relire ce registre à chaque nouveau traitement.
