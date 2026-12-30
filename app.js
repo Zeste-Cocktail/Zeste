@@ -1,7 +1,7 @@
 /* Zeste : logique de l'application. Les données de départ sont dans data.js. */
 'use strict';
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const KEY = 'zeste-v1';
 const UNITS = [['ml', 'mL'], ['cl', 'cL'], ['oz', 'oz (→ mL)'], ['cup', 'cup (→ mL)'], 'g', ['', 'sans unité'], 'trait', 'goutte', 'c. de bar', 'c. à café', 'c. à soupe', 'pièce', 'feuille', 'brin', 'quartier', 'tranche', ['zeste', 'Zeste'], 'pincée', 'à compléter'];
 const UNIT_LBL = { ml: 'mL', cl: 'cL', oz: 'oz', zeste: 'Zeste' }; // unités affichées (SI : litre en L majuscule ; Zeste avec la majuscule de l'appli)
@@ -1237,15 +1237,21 @@ function openIngInfo(id, keep) {
 const PREP_COL = { 'Sirops & cordials': '#FFE14D', 'Liqueurs': '#FF9A1F', 'Spiritueux infusés': '#C8E04A', 'Autres': '#E8F1F2' };
 const PREP_COL_ID = { 'prep-sirop-sucre': '#E8F1F2', 'prep-sirop-sucre-riche': '#F6EBC8', 'prep-sirop-miel': '#D98A2B', 'prep-sirop-rose': '#FF8FB8', 'prep-sirop-gingembre': '#FFE14D', 'prep-sirop-cannelle': '#9A4A1E', 'prep-sirop-vanille': '#F6EBC8', 'prep-grenadine': '#E2232E', 'prep-shrub-framboise': '#F04E7A', 'prep-limoncello': '#FFE14D', 'prep-vodka-vanille': '#F6EBC8', 'prep-vodka-citron': '#F6EBC8', 'prep-orgeat': '#F6EBC8' };
 const prepColor = p => okColor(p.color || PREP_COL_ID[p.id] || PREP_COL[p.kind] || PREP_COL.Autres);
-const jarSVG = c => `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.4 12h9.2V20a1 1 0 0 1-1 1H8.4a1 1 0 0 1-1-1z" fill="${c}" stroke="none"/><path d="M9 3h6v3l1.6 2.4V20a1 1 0 0 1-1 1H8.4a1 1 0 0 1-1-1V8.4L9 6z"/><path d="M7.4 12h9.2"/></svg>`;
+/* Dessin d'une préparation (verres.js) : le contenant suit la catégorie, et ce qui infuse vient des ingrédients. */
+const PREP_JAR = { 'Sirops & cordials': 'Bouteille', 'Liqueurs': 'Carafe', 'Spiritueux infusés': 'Flacon' };
+const prepSVG = (p, fiche) => Verres.dessin({ g: Object.hasOwn(PREP_JAR, p.kind) ? PREP_JAR[p.kind] : 'Bocal', c: prepColor(p),
+  z: p.kind !== 'Spiritueux infusés' ? '' : p.ings.some(x => /vanille/.test(x.id)) ? 'gousse' : p.ings.some(x => /citron|orange|pamplemousse/.test(x.id)) ? 'zeste' : 'herbe' }, fiche);
 const mlTxt = ml => fmtQty({ qty: ml, unit: 'ml' });
+const prepVars = p => cVars({ color: prepColor(p) });
 function prepRow(p) {
-  const sub = [p.makes && S.ings[p.makes] ? 'Pour ' + S.ings[p.makes].name : '', p.batch ? '≈ ' + mlTxt(p.batch.ml) : ''].filter(Boolean).join(' · ');
-  return `<button class="lrow prow" data-act="open-prep" data-id="${esc(p.id)}"><span class="lthumb prep-ico" style="--c:${prepColor(p)}" aria-hidden="true">${jarSVG(prepColor(p))}</span><span class="lname">${esc(p.name)}<small>${esc(sub)}</small></span><span></span></button>`;
+  const g = S.ings[p.makes], same = g && norm(g.name) === norm(p.name).replace(/ maison$/, ''); // « Pour Limoncello » n'apprend rien sur « Limoncello maison »
+  const sub = [g && !same ? 'Pour ' + g.name : '', p.batch ? '≈ ' + mlTxt(p.batch.ml) : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('<i> · </i>');
+  return `<button class="lrow prow" data-act="open-prep" data-id="${esc(p.id)}" style="${prepVars(p)}"><span class="lthumb">${prepSVG(p)}</span><span class="lname">${esc(p.name)}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
 }
+/* Grand écran : des vignettes ; chaque catégorie prend autant de colonnes que de préparations (--n), les petites se partagent donc une rangée. */
 function renderPrepsTab() {
   const kinds = [...PREP_KINDS]; S.preps.forEach(p => { const k = p.kind || 'Autres'; if (!kinds.includes(k)) kinds.push(k); });
-  const body = kinds.map(k => { const ps = S.preps.filter(p => (p.kind || 'Autres') === k).sort(byRecName); return ps.length ? `<section class="sec"><div class="shead"><h2>${esc(k)}</h2><span class="count">${ps.length}</span></div><div class="lrows">${ps.map(prepRow).join('')}</div></section>` : ''; }).join('');
+  const body = kinds.map(k => { const ps = S.preps.filter(p => (p.kind || 'Autres') === k).sort(byRecName); return ps.length ? `<section class="sec" style="--n:${ps.length}"><div class="shead"><h2>${esc(k)}</h2><span class="count">${ps.length}</span></div><div class="lrows">${ps.map(prepRow).join('')}</div></section>` : ''; }).join('');
   return `<div class="ctl-row preps-top"><p class="pro-note grow">Sirops, liqueurs et spiritueux infusés à faire soi-même, avec le volume obtenu et la conservation.</p><button class="btn primary" data-act="prep-new">Ajouter une préparation</button></div>
   <div class="preps-grid">${body || '<p class="muted">Aucune préparation pour l\'instant.</p>'}</div>`;
 }
@@ -1266,15 +1272,18 @@ function openPrep(id, keep) {
   const mk = p.makes && S.ings[p.makes];
   sh.innerHTML = `
   <div class="sheet-bar"><div class="sheet-bar-in"><button class="btn ghost" data-act="back">‹ Retour</button><span class="grow"></span><button class="btn small primary" data-act="prepare" data-v="p" data-id="${esc(id)}" title="La préparation en grand, étape par étape, écran allumé">Préparer</button>${partyLens() ? '' : `<button class="btn small" data-act="prep-edit" data-id="${esc(id)}">Modifier</button><button class="btn small ghost danger" data-act="prep-del" data-id="${esc(id)}">${del ? 'Confirmer' : 'Supprimer'}</button>`}</div></div>
-  <div class="sheet-body"><article class="inner wide detail prep-page" style="--c:${prepColor(p)}">
+  <div class="sheet-body"><article class="inner wide detail prep-page" style="${prepVars(p)}">
     <div class="d-left cols dz">
-      <header class="dhead o1"><span class="pbar" aria-hidden="true"></span><p class="eyebrow"><span class="orig">Préparation maison · ${esc(p.kind || 'Autres')}</span></p><h1>${esc(p.name)}</h1></header>
-      <dl class="facts o2"><div><dt>Volume obtenu</dt><dd class="mono">≈ ${esc(mlTxt(amt))}</dd></div><div><dt>Ingrédient obtenu</dt><dd>${mk ? `<button class="ing-link" data-act="ing-info" data-id="${esc(p.makes)}">${esc(mk.name)}</button>` : '—'}</dd></div>${p.keep ? `<div class="wide"><dt>Conservation</dt><dd>${esc(p.keep)}</dd></div>` : ''}${p.source ? `<div class="wide"><dt>Source</dt><dd>${esc(p.source)}</dd></div>` : ''}</dl>
+      <div class="d-hero dhero o1">${prepSVG(p, true)}</div>
       ${freshPrepHTML(p)}
-      ${p.note ? `<section class="sec o5"><h2>Notes</h2><ul class="notes">${zZ(p.note).split('\n').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+      ${p.note ? `<section class="sec o6"><h2>Notes</h2><ul class="notes">${zZ(p.note).split('\n').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
     </div>
     <div class="d-right cols dz">
-      <section class="sec ings-sec o3"><div class="shead"><h2>Ingrédients</h2><div class="seg mini" role="group" aria-label="Unité">${['ml', 'cl', 'oz'].map(u => `<button data-act="unit" data-v="${u}" class="${S.unit === u ? 'on' : ''}" aria-pressed="${S.unit === u}">${UNIT_LBL[u]}</button>`).join('')}</div></div>
+      <div class="d-head dz">
+      <header class="dhead o2"><p class="eyebrow"><span class="orig">Préparation maison · ${esc(p.kind || 'Autres')}</span></p><h1>${esc(p.name)}</h1></header>
+      <dl class="facts o3"><div><dt>Volume obtenu</dt><dd class="mono">≈ ${esc(mlTxt(amt))}</dd></div><div><dt>Ingrédient obtenu</dt><dd>${mk ? `<button class="ing-link" data-act="ing-info" data-id="${esc(p.makes)}">${esc(mk.name)}</button>` : '—'}</dd></div>${p.keep ? `<div class="wide"><dt>Conservation</dt><dd>${esc(p.keep)}</dd></div>` : ''}${p.source ? `<div class="wide"><dt>Source</dt><dd>${esc(p.source)}</dd></div>` : ''}</dl>
+      </div>
+      <section class="sec ings-sec o4"><div class="shead"><h2>Ingrédients</h2><div class="seg mini" role="group" aria-label="Unité">${['ml', 'cl', 'oz'].map(u => `<button data-act="unit" data-v="${u}" class="${S.unit === u ? 'on' : ''}" aria-pressed="${S.unit === u}">${UNIT_LBL[u]}</button>`).join('')}</div></div>
         ${servRow(p, 'pserv', 'pserv-set')}
         <ul class="ings">${rowsHTML}</ul>
         <p class="legend"><span><i class="dot"></i>Dans le bar</span><span><i class="dot sub"></i>Substitut dispo</span><span><i class="dot home"></i>À faire maison</span><span><i class="dot miss"></i>Manquant</span><span><i class="dot opt"></i>Facultatif</span></p></section>
