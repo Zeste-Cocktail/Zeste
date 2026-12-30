@@ -1,7 +1,7 @@
 /* Zeste : logique de l'application. Les données de départ sont dans data.js. */
 'use strict';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.1';
 const KEY = 'zeste-v1';
 const UNITS = [['ml', 'mL'], ['cl', 'cL'], ['oz', 'oz (→ mL)'], ['cup', 'cup (→ mL)'], 'g', ['', 'sans unité'], 'trait', 'goutte', 'c. de bar', 'c. à café', 'c. à soupe', 'pièce', 'feuille', 'brin', 'quartier', 'tranche', ['zeste', 'Zeste'], 'pincée', 'à compléter'];
 const UNIT_LBL = { ml: 'mL', cl: 'cL', oz: 'oz', zeste: 'Zeste' }; // unités affichées (SI : litre en L majuscule ; Zeste avec la majuscule de l'appli)
@@ -1003,7 +1003,7 @@ const fmtHour = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2
 /* L'heure affichée suit l'horloge ; au changement de moment de la journée, l'accueil se recompose. */
 function tickClock() {
   if (UI.view !== 'home' || document.visibilityState !== 'visible') return;
-  const now = new Date(), key = moment(hourOf(now)).key + (now.getHours() < 6 && !UI.lateOk ? '-late' : '');
+  const now = new Date(), key = moment(hourOf(now)).key + (now.getHours() < 6 && !UI.lateOk ? '-late' : '') + (dryOn() ? '-dry' : '');
   if (key !== UI.homeKey && !sheetState) { render(); return; }
   document.querySelectorAll('.now-h').forEach(el => el.textContent = fmtHour(now));
 }
@@ -1051,23 +1051,26 @@ function hcard(r, sub) {
 const hrow = (title, items, more) => items.length ? `<section class="hsec"><div class="shead"><h2>${title}</h2>${more || ''}</div><div class="hrow" data-row="${esc(title)}">${items.join('')}</div></section>` : '';
 function renderHome(m) {
   const now = new Date(), h = now.getHours(), M = moment(hourOf(now)), own = ownedSet(), seed = daySeed(now.toDateString() + M.key);
+  const dry = dryOn(), recs = S.recipes.filter(homeRec); // défi de janvier : seulement le sans alcool (saison.js)
   const an = new Map(S.recipes.map(r => [r.id, analyze(r, own)]));
   const ok = r => !an.get(r.id).miss.length;
-  const pool = S.recipes.filter(M.pick);
+  // Pendant le défi, trop peu de recettes pour certaines heures (une seule « Apéritif ») : tout le sans alcool, pour varier d'un jour à l'autre.
+  const forNow = recs.filter(M.pick), pool = dry && forNow.length < 8 ? recs : forNow;
   /* Cocktail du moment : d'abord un réalisable, et parmi eux une photo pèse beaucoup (HOME_PIC.feat) ; rangées : un peu (HOME_PIC.row). */
   const tier = list => { const f = picShuffled(list, seed + 7, HOME_PIC.feat)[0]; return f ? [f, ...picShuffled(list.filter(r => r !== f), seed, HOME_PIC.row)] : []; };
   const okPool = pool.filter(ok), picks = okPool.length ? [...tier(okPool), ...picShuffled(pool.filter(r => !ok(r)), seed, HOME_PIC.row)] : tier(pool);
   const feat = picks[0];
   const late = (h < 6) && !UI.lateOk;
-  const ready = picShuffled(S.recipes.filter(ok), seed, HOME_PIC.row).sort((a, b) => (S.ratings[b.id] || 0) - (S.ratings[a.id] || 0));
-  const naList = picShuffled(S.recipes.filter(isNA), seed, HOME_PIC.row);
-  const near = picShuffled(S.recipes.filter(r => an.get(r.id).miss.length === 1), seed, HOME_PIC.row);
-  const bc = findColl('grandes-quantites'), batch = bc ? collRecipes(bc) : [];
-  const seen = Object.entries(S.views || {}).sort((a, b) => b[1].t - a[1].t).map(([id]) => S.recipes.find(r => r.id === id)).filter(Boolean);
-  const top = S.recipes.filter(r => S.ratings[r.id]).sort((a, b) => S.ratings[b.id] - S.ratings[a.id] || a.name.localeCompare(b.name, 'fr'));
-  const tags = Object.entries(S.recipes.reduce((o, r) => { r.tags.forEach(t => o[t] = (o[t] || 0) + 1); return o; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
+  const ready = picShuffled(recs.filter(ok), seed, HOME_PIC.row).sort((a, b) => (S.ratings[b.id] || 0) - (S.ratings[a.id] || 0));
+  const season = seasonColl(now), seasonRecs = season ? picShuffled(collRecipes(season).filter(homeRec), seed, HOME_PIC.row) : [];
+  const naList = picShuffled(S.recipes.filter(r => isNA(r) && !seasonRecs.includes(r)), seed, HOME_PIC.row); // pas deux fois les mêmes cartes
+  const near = picShuffled(recs.filter(r => an.get(r.id).miss.length === 1), seed, HOME_PIC.row);
+  const bc = findColl('grandes-quantites'), batch = bc ? collRecipes(bc).filter(homeRec) : [];
+  const seen = Object.entries(S.views || {}).sort((a, b) => b[1].t - a[1].t).map(([id]) => recs.find(r => r.id === id)).filter(Boolean);
+  const top = recs.filter(r => S.ratings[r.id]).sort((a, b) => S.ratings[b.id] - S.ratings[a.id] || a.name.localeCompare(b.name, 'fr'));
+  const tags = Object.entries(recs.reduce((o, r) => { r.tags.forEach(t => o[t] = (o[t] || 0) + 1); return o; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
   const hour = fmtHour(now);
-  UI.homeKey = M.key + (late ? '-late' : '');
+  UI.homeKey = M.key + (late ? '-late' : '') + (dry ? '-dry' : '');
   const abv = feat ? estAbv(feat) : null;
   m.innerHTML = `
   ${late ? `<div class="late" role="note"><div><b>Il est <span class="now-h">${esc(hour)}</span>.</b> Un verre d’eau entre deux cocktails, et pas de volant ce soir. Besoin d’en parler ? Alcool Info Service répond au <b>0 980 980 930</b> de 8 h à 23 h, tous les jours (appel anonyme et non surtaxé). En dehors de ces horaires, leur site propose questions-réponses et forums : <a href="https://www.alcool-info-service.fr" target="_blank" rel="noopener">alcool-info-service.fr</a>, rubrique « En parler ».</div><button class="btn small" data-act="late-ok">Compris</button></div>` : ''}
@@ -1082,20 +1085,21 @@ function renderHome(m) {
       <p class="hint">${esc(feat.method)} · ${esc(feat.glass)}${abv != null ? ` · ≈ ${abv} % vol.` : ''} · ${ok(feat) ? 'réalisable avec le bar' : 'manquant : ' + esc(an.get(feat.id).miss.map(ingName).join(', '))}</p></div>
   </section>` : ''}
   ${freshHomeHTML(an)}
+  ${seasonHTML(season, seasonRecs.map(r => hcard(r, ok(r) ? 'Réalisable' : 'Manque ' + an.get(r.id).miss.length)))}
   ${hrow(`Aussi pour ${M.key === 'apero' ? 'l’apéro' : M.key === 'matin' ? 'ce matin' : M.key === 'midi' ? 'ce midi' : M.key === 'aprem' ? 'cet après-midi' : M.key === 'soiree' ? 'ce soir' : 'la fin de soirée'}`, picks.slice(1, 13).map(r => hcard(r, ok(r) ? 'Réalisable' : 'Manque ' + an.get(r.id).miss.length)))}
   ${hrow('Réalisables avec le bar', ready.slice(0, 14).map(r => hcard(r, S.ratings[r.id] ? fmtRating(S.ratings[r.id]) + ' ★' : r.method)), `<button class="btn small ghost" data-act="go-cat" data-v="ok">Tout voir</button>`)}
   ${trHomeHTML()}
   ${hrow('Pour vous', forYou().map(o => hcard(o.r, nearFrom(o.from.name))))}
   ${hrow('À un ingrédient près', near.slice(0, 14).map(r => hcard(r, 'Manque : ' + ingName(an.get(r.id).miss[0]))), `<button class="btn small ghost" data-act="go-cat" data-v="one">Tout voir</button>`)}
   ${hrow('Sans alcool', naList.slice(0, 14).map(r => hcard(r, r.source || r.author || r.method)), `<button class="btn small ghost" data-act="go-na">Tout voir</button>`)}
-  ${hrow('Pour la tablée', batch.slice(0, 14).map(r => hcard(r, r.tags.includes('Chaud') ? 'Chaud' : 'À partager')), `<button class="btn small ghost" data-act="open-coll" data-id="grandes-quantites">Tout voir</button>`)}
+  ${hrow('Pour la tablée', batch.slice(0, 14).map(r => hcard(r, r.tags.includes('Chaud') ? 'Chaud' : 'À partager')), dry ? '' : `<button class="btn small ghost" data-act="open-coll" data-id="grandes-quantites">Tout voir</button>`)}
   ${hrow('Consultés récemment', seen.slice(0, 14).map(r => hcard(r, r.method)))}
   <section class="hsec"><div class="shead"><h2>Explorer</h2></div>
-    <div class="explore"><div class="chips"><button class="chip big" data-act="go-ing">Chercher par ingrédients</button></div><h3 class="lbl">Par alcool</h3><div class="chips">${SPIRITS.map(s => `<button class="chip big" data-act="go-base" data-v="${esc(s)}">${esc(SPIRIT_LABEL[s])}</button>`).join('')}</div>
+    <div class="explore"><div class="chips"><button class="chip big" data-act="go-ing">Chercher par ingrédients</button></div>${dry ? '' : `<h3 class="lbl">Par alcool</h3><div class="chips">${SPIRITS.map(s => `<button class="chip big" data-act="go-base" data-v="${esc(s)}">${esc(SPIRIT_LABEL[s])}</button>`).join('')}</div>`}
     <h3 class="lbl">Par style</h3><div class="chips">${tags.map(t => `<button class="chip" data-act="go-tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <h3 class="lbl">Par niveau</h3><div class="chips"><button class="chip" data-act="go-easy">Facile : peu d’ingrédients, sans technique</button><button class="chip" data-act="go-na">Sans alcool</button></div></div>
   </section>
-  ${hrow('Collections', allColls().map(c => { const it = collRecipes(c); return `<button class="hcard coll-mini" data-act="open-coll" data-id="${esc(c.id)}"><span class="mosaic">${it.slice(0, 4).map(r => `<span style="${cVars(r)}">${visual(r)}</span>`).join('')}</span><span class="hname">${esc(c.name)}</span><span class="hsub">${esc(c.curator || '')}</span></button>`; }), `<button class="btn small ghost" data-act="go-colls">Tout voir</button>`)}
+  ${hrow('Collections', allColls().filter(homeColl).map(c => { const it = collRecipes(c); return `<button class="hcard coll-mini" data-act="open-coll" data-id="${esc(c.id)}"><span class="mosaic">${it.slice(0, 4).map(r => `<span style="${cVars(r)}">${visual(r)}</span>`).join('')}</span><span class="hname">${esc(c.name)}</span><span class="hsub">${esc(c.curator || '')}</span></button>`; }), `<button class="btn small ghost" data-act="go-colls">Tout voir</button>`)}
   ${hrow('Mieux notés', top.slice(0, 14).map(r => hcard(r, fmtRating(S.ratings[r.id]) + ' ★')))}
   ${trShown() ? '' : '<p class="pro-note">Bientôt : les recettes les plus aimées et les plus préparées par l’ensemble des utilisateurs, dès qu’elles seront assez nombreuses pour que personne ne soit reconnaissable.</p>'}`;
 }
@@ -1233,15 +1237,21 @@ function openIngInfo(id, keep) {
 const PREP_COL = { 'Sirops & cordials': '#FFE14D', 'Liqueurs': '#FF9A1F', 'Spiritueux infusés': '#C8E04A', 'Autres': '#E8F1F2' };
 const PREP_COL_ID = { 'prep-sirop-sucre': '#E8F1F2', 'prep-sirop-sucre-riche': '#F6EBC8', 'prep-sirop-miel': '#D98A2B', 'prep-sirop-rose': '#FF8FB8', 'prep-sirop-gingembre': '#FFE14D', 'prep-sirop-cannelle': '#9A4A1E', 'prep-sirop-vanille': '#F6EBC8', 'prep-grenadine': '#E2232E', 'prep-shrub-framboise': '#F04E7A', 'prep-limoncello': '#FFE14D', 'prep-vodka-vanille': '#F6EBC8', 'prep-vodka-citron': '#F6EBC8', 'prep-orgeat': '#F6EBC8' };
 const prepColor = p => okColor(p.color || PREP_COL_ID[p.id] || PREP_COL[p.kind] || PREP_COL.Autres);
-const jarSVG = c => `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.4 12h9.2V20a1 1 0 0 1-1 1H8.4a1 1 0 0 1-1-1z" fill="${c}" stroke="none"/><path d="M9 3h6v3l1.6 2.4V20a1 1 0 0 1-1 1H8.4a1 1 0 0 1-1-1V8.4L9 6z"/><path d="M7.4 12h9.2"/></svg>`;
+/* Dessin d'une préparation (verres.js) : le contenant suit la catégorie, et ce qui infuse vient des ingrédients. */
+const PREP_JAR = { 'Sirops & cordials': 'Bouteille', 'Liqueurs': 'Carafe', 'Spiritueux infusés': 'Flacon' };
+const prepSVG = (p, fiche) => Verres.dessin({ g: Object.hasOwn(PREP_JAR, p.kind) ? PREP_JAR[p.kind] : 'Bocal', c: prepColor(p),
+  z: p.kind !== 'Spiritueux infusés' ? '' : p.ings.some(x => /vanille/.test(x.id)) ? 'gousse' : p.ings.some(x => /citron|orange|pamplemousse/.test(x.id)) ? 'zeste' : 'herbe' }, fiche);
 const mlTxt = ml => fmtQty({ qty: ml, unit: 'ml' });
+const prepVars = p => cVars({ color: prepColor(p) });
 function prepRow(p) {
-  const sub = [p.makes && S.ings[p.makes] ? 'Pour ' + S.ings[p.makes].name : '', p.batch ? '≈ ' + mlTxt(p.batch.ml) : ''].filter(Boolean).join(' · ');
-  return `<button class="lrow prow" data-act="open-prep" data-id="${esc(p.id)}"><span class="lthumb prep-ico" style="--c:${prepColor(p)}" aria-hidden="true">${jarSVG(prepColor(p))}</span><span class="lname">${esc(p.name)}<small>${esc(sub)}</small></span><span></span></button>`;
+  const g = S.ings[p.makes], same = g && norm(g.name) === norm(p.name).replace(/ maison$/, ''); // « Pour Limoncello » n'apprend rien sur « Limoncello maison »
+  const sub = [g && !same ? 'Pour ' + g.name : '', p.batch ? '≈ ' + mlTxt(p.batch.ml) : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('<i> · </i>');
+  return `<button class="lrow prow" data-act="open-prep" data-id="${esc(p.id)}" style="${prepVars(p)}"><span class="lthumb">${prepSVG(p)}</span><span class="lname">${esc(p.name)}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
 }
+/* Grand écran : des vignettes ; chaque catégorie prend autant de colonnes que de préparations (--n), les petites se partagent donc une rangée. */
 function renderPrepsTab() {
   const kinds = [...PREP_KINDS]; S.preps.forEach(p => { const k = p.kind || 'Autres'; if (!kinds.includes(k)) kinds.push(k); });
-  const body = kinds.map(k => { const ps = S.preps.filter(p => (p.kind || 'Autres') === k).sort(byRecName); return ps.length ? `<section class="sec"><div class="shead"><h2>${esc(k)}</h2><span class="count">${ps.length}</span></div><div class="lrows">${ps.map(prepRow).join('')}</div></section>` : ''; }).join('');
+  const body = kinds.map(k => { const ps = S.preps.filter(p => (p.kind || 'Autres') === k).sort(byRecName); return ps.length ? `<section class="sec" style="--n:${ps.length}"><div class="shead"><h2>${esc(k)}</h2><span class="count">${ps.length}</span></div><div class="lrows">${ps.map(prepRow).join('')}</div></section>` : ''; }).join('');
   return `<div class="ctl-row preps-top"><p class="pro-note grow">Sirops, liqueurs et spiritueux infusés à faire soi-même, avec le volume obtenu et la conservation.</p><button class="btn primary" data-act="prep-new">Ajouter une préparation</button></div>
   <div class="preps-grid">${body || '<p class="muted">Aucune préparation pour l\'instant.</p>'}</div>`;
 }
@@ -1262,15 +1272,18 @@ function openPrep(id, keep) {
   const mk = p.makes && S.ings[p.makes];
   sh.innerHTML = `
   <div class="sheet-bar"><div class="sheet-bar-in"><button class="btn ghost" data-act="back">‹ Retour</button><span class="grow"></span><button class="btn small primary" data-act="prepare" data-v="p" data-id="${esc(id)}" title="La préparation en grand, étape par étape, écran allumé">Préparer</button>${partyLens() ? '' : `<button class="btn small" data-act="prep-edit" data-id="${esc(id)}">Modifier</button><button class="btn small ghost danger" data-act="prep-del" data-id="${esc(id)}">${del ? 'Confirmer' : 'Supprimer'}</button>`}</div></div>
-  <div class="sheet-body"><article class="inner wide detail prep-page" style="--c:${prepColor(p)}">
+  <div class="sheet-body"><article class="inner wide detail prep-page" style="${prepVars(p)}">
     <div class="d-left cols dz">
-      <header class="dhead o1"><span class="pbar" aria-hidden="true"></span><p class="eyebrow"><span class="orig">Préparation maison · ${esc(p.kind || 'Autres')}</span></p><h1>${esc(p.name)}</h1></header>
-      <dl class="facts o2"><div><dt>Volume obtenu</dt><dd class="mono">≈ ${esc(mlTxt(amt))}</dd></div><div><dt>Ingrédient obtenu</dt><dd>${mk ? `<button class="ing-link" data-act="ing-info" data-id="${esc(p.makes)}">${esc(mk.name)}</button>` : '—'}</dd></div>${p.keep ? `<div class="wide"><dt>Conservation</dt><dd>${esc(p.keep)}</dd></div>` : ''}${p.source ? `<div class="wide"><dt>Source</dt><dd>${esc(p.source)}</dd></div>` : ''}</dl>
+      <div class="d-hero dhero o1">${prepSVG(p, true)}</div>
       ${freshPrepHTML(p)}
-      ${p.note ? `<section class="sec o5"><h2>Notes</h2><ul class="notes">${zZ(p.note).split('\n').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+      ${p.note ? `<section class="sec o6"><h2>Notes</h2><ul class="notes">${zZ(p.note).split('\n').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
     </div>
     <div class="d-right cols dz">
-      <section class="sec ings-sec o3"><div class="shead"><h2>Ingrédients</h2><div class="seg mini" role="group" aria-label="Unité">${['ml', 'cl', 'oz'].map(u => `<button data-act="unit" data-v="${u}" class="${S.unit === u ? 'on' : ''}" aria-pressed="${S.unit === u}">${UNIT_LBL[u]}</button>`).join('')}</div></div>
+      <div class="d-head dz">
+      <header class="dhead o2"><p class="eyebrow"><span class="orig">Préparation maison · ${esc(p.kind || 'Autres')}</span></p><h1>${esc(p.name)}</h1></header>
+      <dl class="facts o3"><div><dt>Volume obtenu</dt><dd class="mono">≈ ${esc(mlTxt(amt))}</dd></div><div><dt>Ingrédient obtenu</dt><dd>${mk ? `<button class="ing-link" data-act="ing-info" data-id="${esc(p.makes)}">${esc(mk.name)}</button>` : '—'}</dd></div>${p.keep ? `<div class="wide"><dt>Conservation</dt><dd>${esc(p.keep)}</dd></div>` : ''}${p.source ? `<div class="wide"><dt>Source</dt><dd>${esc(p.source)}</dd></div>` : ''}</dl>
+      </div>
+      <section class="sec ings-sec o4"><div class="shead"><h2>Ingrédients</h2><div class="seg mini" role="group" aria-label="Unité">${['ml', 'cl', 'oz'].map(u => `<button data-act="unit" data-v="${u}" class="${S.unit === u ? 'on' : ''}" aria-pressed="${S.unit === u}">${UNIT_LBL[u]}</button>`).join('')}</div></div>
         ${servRow(p, 'pserv', 'pserv-set')}
         <ul class="ings">${rowsHTML}</ul>
         <p class="legend"><span><i class="dot"></i>Dans le bar</span><span><i class="dot sub"></i>Substitut dispo</span><span><i class="dot home"></i>À faire maison</span><span><i class="dot miss"></i>Manquant</span><span><i class="dot opt"></i>Facultatif</span></p></section>
@@ -2898,6 +2911,7 @@ document.addEventListener('click', async e => {
   if (a.startsWith('party-') && await partyAct(a, b)) return;
   if (a.startsWith('make-') && makeAct(a, b)) return;
   if (a.startsWith('intro-') && introAct(a, b)) return;
+  if (a.startsWith('dry-')) { dryAct(a); return; }
   if (a.startsWith('cm-') && await cmAct(a, b)) return;
   if (a.startsWith('tr-') && await trAct(a, b)) return;
   if (a.startsWith('aud-') && audAct(a)) return;
@@ -2917,9 +2931,9 @@ document.addEventListener('click', async e => {
     case 'clear-filters': UI.f = F_DEFAULT(); renderCatalogue($('#view')); break;
     case 'clear-all': UI.f = F_DEFAULT(); UI.q = ''; UI.avail = 'all'; renderCatalogue($('#view')); break;
     case 'late-ok': UI.lateOk = true; render(); break;
-    case 'go-cat': UI.f = F_DEFAULT(); UI.q = ''; UI.avail = b.dataset.v; navView('catalogue'); break;
+    case 'go-cat': UI.f = homeFilter(); UI.q = ''; UI.avail = b.dataset.v; navView('catalogue'); break;
     case 'go-base': UI.f = F_DEFAULT(); UI.f.base = b.dataset.v; UI.q = ''; UI.avail = 'all'; navView('catalogue'); break;
-    case 'go-tag': UI.f = F_DEFAULT(); UI.f.tag = b.dataset.v; UI.q = ''; UI.avail = 'all'; navView('catalogue'); break;
+    case 'go-tag': UI.f = homeFilter(); UI.f.tag = b.dataset.v; UI.q = ''; UI.avail = 'all'; navView('catalogue'); break;
     case 'f-ing-add': addFilterIng(); break;
     case 'f-ing-rm': UI.f.ings = UI.f.ings.filter(x => x !== id); renderCatalogue($('#view')); break;
     case 'f-ing-mode': UI.f.ingMode = b.dataset.v; renderCatalogue($('#view')); break;
@@ -2932,7 +2946,7 @@ document.addEventListener('click', async e => {
       UI.f = F_DEFAULT(); UI.f.ings = [id]; UI.q = ''; UI.avail = 'all'; closeSheetRaw(); UI.view = 'catalogue'; render(); window.scrollTo(0, 0);
       history.pushState({ ...navState(1), ing: true, filt: snap() }, ''); break; }
     case 'go-na': UI.f = F_DEFAULT(); UI.f.alc = 'na'; UI.q = ''; UI.avail = 'all'; navView('catalogue'); break;
-    case 'go-easy': UI.f = F_DEFAULT(); UI.f.level = 'easy'; UI.q = ''; UI.avail = 'all'; navView('catalogue'); break;
+    case 'go-easy': UI.f = homeFilter(); UI.f.level = 'easy'; UI.q = ''; UI.avail = 'all'; navView('catalogue'); break;
     case 'go-colls': UI.listTab = 'coll'; navView('lists'); break;
     case 'by-tag': UI.f = F_DEFAULT(); UI.f.tag = b.dataset.v; UI.filtersOpen = true; UI.q = ''; UI.avail = 'all'; closeSheetRaw(); { const fromHome = !history.state || history.state.view === 'home'; UI.view = 'catalogue'; render(); if (fromHome) replaceNav(); else replaceNav(); } break;
     case 'go-bar': navView('bar'); break;
@@ -3309,7 +3323,7 @@ new MutationObserver(l => { enhanceSelects(); l.forEach(m => m.addedNodes.forEac
 (async () => {
   const navAtStart = history.state;
   await loadCachedCatalog(); await accLoad(); await adminLoad();
-  S = await load(); introCountOpen(); await partyBoot(); render(); restoreAfterReload(navAtStart); enhanceSelects(); replaceNav(); syncTopbarH(); openLinked(); introBoot();
+  S = await load(); introCountOpen(); await partyBoot(); render(); restoreAfterReload(navAtStart); enhanceSelects(); replaceNav(); syncTopbarH(); openLinked(); introBoot(); DRY.wait = IN.step === 'hello'; dryAsk();
   refreshCatalog();
   accAfterBoot(); partyAfterBoot();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });

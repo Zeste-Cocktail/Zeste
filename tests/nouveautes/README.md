@@ -134,8 +134,19 @@ SITE=/tmp/site CATALOGUE=<même dossier> PLAYWRIGHT=/chemin/vers/node_modules/pl
 
 `verres.mjs` (dessins de `verres.js`) : toutes les combinaisons de verre, garniture, bord et glace donnent un SVG valide ; glaçons jamais l'un
 dans l'autre ; un seul gros glaçon dans un old fashioned, sauf glace pilée ou petits glaçons ; mousse, crème et bulles d'après les ingrédients ;
-grand rond sur la fiche ouverte seulement ; valeurs hostiles ; aperçu du formulaire.
+grand rond sur la fiche ouverte seulement ; garnitures fendues à cheval sur le bord ; contenants des préparations maison ; valeurs hostiles ;
+aperçu du formulaire.
 
 ```sh
 PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/verres.mjs
+```
+
+`saison.mjs` : collection « Janvier sans alcool » (1.1.0). Rangée de l'accueil du 1er au 31 janvier seulement, chaque année ; 18 recettes
+sans ingrédient alcoolisé ; rien en double dans la rangée « Sans alcool » ; collection ouverte, retour depuis une fiche, mise en garde ;
+collection absente du catalogue ; ordinateur en thème sombre. Défi de janvier : jamais avant la fin de la présentation ni juste après,
+proposé du 1er au 10, une réponse par an, plus rien d'alcoolisé sur l'accueil à toute heure (recettes, collections, tendances, anti-gaspi),
+catalogue complet, arrêt, fin le 1er février, réponse jamais synchronisée. Avec `CATALOGUE=<dossier des tables en JSON>`, catalogue en ligne imité.
+
+```sh
+PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/saison.mjs
 ```

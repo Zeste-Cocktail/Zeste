@@ -52,6 +52,7 @@ function introHTML() {
   const back = !IN.only && IN.trail.length ? `<button type="button" class="btn ghost small intro-back" data-act="intro-back">‹ Retour</button>` : '';
   const skip = IN.only ? '' : `<div class="intro-top">${back}<button type="button" class="btn link small intro-skip" data-act="intro-done">Passer la présentation</button></div>`;
   const dots = n => IN.only ? '' : `<p class="intro-dots" aria-hidden="true">${(browser ? ['hello', 'install', 'bar', 'account'] : ['hello', 'bar', 'account']).filter(s => s !== 'account' || !ACC.s).map(s => `<span class="${s === n ? 'on' : ''}"></span>`).join('')}</p>`;
+  if (IN.step === 'dry') return dryHTML(); // défi de janvier (saison.js)
   if (IN.step === 'hello') return `${skip}
     <div class="intro-logo" aria-hidden="true"><svg width="56" height="56" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#8A2F6E"/><path d="M82 21C66 27 50 20 34 21C20 22 13 31 18 42C30 37 44 43 58 41C68 39.5 76 41 82 40ZM18 60C24 59 32 60.5 42 59C56 57 70 63 82 58C87 69 80 78 66 79C50 80 34 73 18 79Z" fill="#F7B733"/><path d="M82 21C76 23 71 24 66 24C58 31 51 36 44 41.4C49 42 53 42 57 41C66 35 74 27 82 21Z" fill="#5A1038" opacity=".28"/><path d="M82 21C76 24 71 28 66 32C50 44 34 52 18 60V79C34 71 50 64 66 52C71 48 77 43 82 40Z" fill="#FFE9BE"/></svg></div>
     <h2 class="intro-t" id="intro-t">Bienvenue dans Zeste</h2>
@@ -107,7 +108,7 @@ function introBoot() {
   save();
 }
 /* Données › Revoir la présentation : présentation, astuces et rappel d'installation remis à zéro. */
-function introReplay() { const st = introState(); st.done = false; st.tips = {}; realS().installDismissed = false; save(); introOpen('hello'); }
+function introReplay() { const st = introState(); st.done = false; st.tips = {}; realS().installDismissed = false; save(); DRY.wait = true; introOpen('hello'); }
 
 /* ---------- astuces ---------- */
 const tipOn = k => !introOff() && !IN.step && introState().done && !introState().tips[k] && !partyLens();
@@ -147,7 +148,7 @@ function introAct(a, b) {
   }
   return false;
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && IN.step && IN.only) { IN.step = null; IN.only = false; introRender(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && IN.step === 'dry') drySet(dryOn()); else if (e.key === 'Escape' && IN.step && IN.only) { IN.step = null; IN.only = false; introRender(); } });
 window.addEventListener('appinstalled', () => { IN.installed = true; if (IN.step === 'install') introRender(); });
 // La fenêtre d'installation du système devient disponible (Chrome, Edge) : la présentation affiche le bouton (app.js garde l'évènement).
 window.addEventListener('beforeinstallprompt', () => { setTimeout(() => { if (IN.step) introRender(); }, 0); });

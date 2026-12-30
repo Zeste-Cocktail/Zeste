@@ -30,6 +30,14 @@ Ce que l'appli garde, d'où vient le catalogue et comment les recettes s'affiche
   - arrondis à 5 mL (2,5 mL sous 15 mL), traits, cuillères et pièces entiers. Recettes données pour un volume (`batch`) : pas d'ajustement.
   La glace servie est le champ `ice` de la recette (`sans`, `peu`, `glacons`, `pilee`, formulaire « Glace dans le verre ») ; sans lui, elle est devinée
   d'après les étapes, la méthode et le verre. Pour le catalogue : `supabase/verrerie-glace.sql`, puis `supabase/verrerie-corrections.sql`.
+- Collections de saison : `SEASON_COLLS` (`saison.js`) associe une collection du catalogue à un mois. Pendant ce mois, ses recettes ont une rangée
+  en haut de l'accueil, et ne reviennent pas dans la rangée « Sans alcool ». Le reste de l'année, la collection reste dans Listes › Collections.
+  Première : « Janvier sans alcool » (`supabase/janvier-sans-alcool.sql`).
+- Défi de janvier (`saison.js`) : proposé une fois par an, du 1er au 10 janvier, à l'ouverture, jamais avant ni juste après la présentation des
+  nouveaux venus. S'il est accepté, l'accueil ne montre plus rien d'alcoolisé jusqu'au 31 janvier (`homeRec`, `homeIng`, `homeColl` : recettes,
+  bouteilles de l'anti-gaspi, collections dont une seule recette contient de l'alcool, « Par alcool »), et le catalogue ouvert depuis l'accueil
+  est filtré. Catalogue, recherche et Mon bar restent complets. Réponse dans `S.dry` (`{ y, on }`), sur l'appareil seulement, jamais synchronisée.
+  Une nouvelle rangée de l'accueil doit passer par `homeRec`.
 - Les collections calculées (`filter` dans `COLLECTIONS`) gardent leur filtre dans `data.js`.
 - Mode admin : un admin est un compte Zeste ordinaire (Données › Compte). Après la connexion, l'appli demande à la base si le compte est admin (`is_admin()`) ; si oui, le panneau Compte l'indique et un panneau « Mode admin » apparaît. Le formulaire propose alors
   « Publier dans le catalogue en ligne » (recette, ingrédients et préparations maison créés sur l'appareil, photo et crédit) et la fiche un bouton « Retirer ».

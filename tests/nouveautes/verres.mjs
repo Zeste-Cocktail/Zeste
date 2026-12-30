@@ -32,6 +32,19 @@ const ice = await p.evaluate(() => {
 });
 ok(!ice.bad.length, 'glaçons jamais l\'un dans l\'autre', ice.bad); ok(ice.n['Old fashioned/glacons'] === 1, 'old fashioned : un seul gros glaçon'); ok(ice.n['Old fashioned/petits'] > 2, 'old fashioned : petits glaçons si indiqué'); ok(ice.n['Grand contenant/glacons'] > 5, 'grand contenant : plusieurs glaçons');
 
+/* Garniture à cheval sur le bord : une partie derrière la paroi, l'autre devant, pour tout ce qui se fend. */
+const bord = await p.evaluate(() => GLASS_TYPES.flatMap(g => ['wheel-lemon', 'wedge-lime', 'zest-orange', 'cherry', 'berry', 'pineapple'].filter(k => { const s = Verres.dessin({ g, c: '#E25A73', k }), n = s.split(/clip-path="url\(#v\d+w\)"/).length - 1; return n !== 1 || Verres.vignette(k).includes('clip-path'); }).map(k => `${g} ${k}`)));
+ok(!bord.length, 'garnitures accrochées au bord du verre', bord.slice(0, 5));
+
+/* Préparations maison : un contenant par catégorie, dans la liste comme sur la fiche. */
+const prep = await p.evaluate(() => {
+  const d = o => prepSVG({ id: 'x', ings: [], color: '#E25A73', ...o }), sans = s => s.replace(/v\d+/g, ''), formes = [...PREP_KINDS, 'Inventée', 'constructor'].map(kind => sans(d({ kind })));
+  UI.barTab = 'preps'; navView('bar'); const l = document.querySelectorAll('.prow .lthumb .glass').length, n = S.preps.length;
+  openPrep(S.preps[0].id); const f = !!document.querySelector('.prep-page .dhero .glass .halo'); closeSheetRaw(); navView('home');
+  return { formes: new Set(formes.slice(0, 4)).size, autre: formes[3] === formes[4] && formes[3] === formes[5], bad: formes.some(s => /NaN|undefined|null/.test(s)), vanille: d({ kind: 'Spiritueux infusés', ings: [{ id: 'gousse-vanille' }] }) !== d({ kind: 'Spiritueux infusés', ings: [{ id: 'citron-entier' }] }), l, n, f };
+});
+ok(prep.formes === 4 && prep.autre && !prep.bad && prep.vanille, 'préparations : un contenant par catégorie, bocal par défaut', JSON.stringify(prep)); ok(prep.l === prep.n && prep.n > 5 && prep.f, 'préparations : dessin dans la liste et sur la fiche', JSON.stringify(prep));
+
 const r = await p.evaluate(() => {
   const R = id => S.recipes.find(x => x.id === id), neg = R('negroni'), clean = { ...neg, photo: '' };
   const evil = Verres.dessin({ g: 'constructor', c: okColor('"><script>'), k: '__proto__', r: '"><img src=x>', i: 'toString' });
@@ -57,8 +70,8 @@ ok(!cut.length, 'dessin entier dans son cadre, avec chaque garniture', cut.join(
 await p.evaluate(() => { S.recipes.find(x => x.id === 'negroni').photo = ''; openDetail('negroni'); }); await p.waitForSelector('.dhero .glass');
 ok(await p.evaluate(() => { const a = document.querySelector('.dhero .glass').getBoundingClientRect(), b = document.querySelector('.dhero').getBoundingClientRect(); return a.height > 100 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1; }), 'fiche : dessin entier dans son cadre');
 await p.evaluate(() => { closeSheetRaw(); openForm('negroni'); }); await p.waitForSelector('#photo-prev .glass');
-const before = await p.evaluate(() => document.querySelector('#photo-prev').innerHTML.replace(/v\d+[glob]/g, ''));
+const before = await p.evaluate(() => document.querySelector('#photo-prev').innerHTML.replace(/v\d+[globw]/g, ''));
 await p.evaluate(() => document.querySelector('[data-act="pick-ice"][data-v="pilee"]').click());
-ok(await p.evaluate(b => document.querySelector('#photo-prev').innerHTML.replace(/v\d+[glob]/g, '') !== b, before), 'formulaire : changer la glace change l\'aperçu');
+ok(await p.evaluate(b => document.querySelector('#photo-prev').innerHTML.replace(/v\d+[globw]/g, '') !== b, before), 'formulaire : changer la glace change l\'aperçu');
 ok(!errs.length, 'aucune erreur dans la page', errs);
 console.log(`Verres : ${n - ko} vérifications OK, ${ko} échec(s).`); await b.close(); web.close(); process.exit(ko ? 1 : 0);

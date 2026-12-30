@@ -31,16 +31,17 @@ Navigateur (appli)                         Supabase (eu-west-1)
 | `glace.js` | Liste de courses chiffrée (bouteilles, glace, agrumes) et repère de glace de la party |
 | `carnet.js` | Carnet privé (ce qui a été préparé) et « Mon année Zeste » |
 | `accueil.js` | Présentation au premier lancement, astuces, rappel d'installation |
+| `saison.js` | Collections de saison sur l'accueil, défi de janvier |
 | `communaute.js` | Publications pour tous, signalements, nom affiché, écran Modération, Conditions d'utilisation |
 | `tendances.js` | Rangées « Les plus aimés » et « Préparés en ce moment » |
 | `audience.js` | Mesure d'audience sans cookie (Umami Cloud, UE) |
-| `verres.js` | Dessins des verres en papier découpé (`Verres`) : version des listes et version de la fiche ouverte, garnitures, glace ; servent aussi aux pages de recettes |
+| `verres.js` | Dessins des verres en papier découpé (`Verres`) : version des listes et version de la fiche ouverte, garnitures, glace, flacons des préparations maison ; servent aussi aux pages de recettes |
 | `app.js` | Cœur de l'appli : état, stockage, catalogue en ligne, vues, formulaire, verrerie, partage, événements |
 | `sw.js` | Service worker : cache de l'appli (`VERSION`) et cache des photos (`photos-zeste`) |
 | `manifest.webmanifest` | Nom, icônes, couleurs et captures de l'appli installée |
 | `icons/`, `fonts/`, `photos/` | Icônes, polices hébergées sur le site (hors ligne), photos du catalogue |
 | `supabase/` | Scripts SQL de la base et modèles des e-mails, voir [supabase.md](supabase.md) |
-| `scripts/` | Sauvegarde du catalogue, captures du manifeste |
+| `scripts/` | Sauvegarde du catalogue, captures du manifeste, image d'aperçu du site (`apercu-site.mjs`, à relancer quand les dessins changent) |
 | `tests/` | Tests de la base et de l'appli en situation, voir [tests.md](tests.md) |
 | `.github/workflows/` | Sauvegarde hebdomadaire du catalogue |
 
