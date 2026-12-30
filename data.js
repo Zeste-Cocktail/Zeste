@@ -2292,14 +2292,14 @@ const COLLECTIONS = [
     ] },
   /* Mise en avant sur l'accueil tout le mois de janvier (SEASON_COLLS, app.js). « Dry January » est une marque d'Alcohol Change UK :
      le nom du défi est cité dans le texte, pas dans le titre. Quelques recettes ne sont que dans le catalogue en ligne. */
-  { id: 'janvier-sans-alcool', group: 'Sans alcool', name: 'Janvier sans alcool', curator: 'Sélection Zeste', desc: 'Dix-huit cocktails sans alcool pour le Dry January : des bulles, des épices, de l’amertume et trois boissons chaudes.',
+  { id: 'janvier-sans-alcool', group: 'Sans alcool', name: 'Janvier sans alcool', curator: 'Sélection Zeste', desc: 'Des cocktails sans alcool pour le Dry January, du Ginger No-jito au jus de pomme chaud aux épices.',
     blocks: [
-      { type: 'text', title: 'Un mois de pause', text: 'Du 1er au 31 janvier, le Dry January, ou Défi de janvier, propose un mois sans alcool pour faire le point sur sa consommation. L’alcool augmente le risque de plusieurs cancers et d’hypertension ; boire moins réduit ce risque.\n\nCes recettes gardent ce qui fait un cocktail : un équilibre entre le sucre et l’acidité, de l’amertume, des épices, des bulles.' },
+      { type: 'text', title: 'Un mois de pause', text: 'Le Dry January, ou Défi de janvier, propose d’arrêter l’alcool pendant tout le mois pour faire le point sur sa consommation. L’alcool augmente le risque d’hypertension et de plusieurs cancers, et boire moins réduit ce risque.\n\nSans alcool, un cocktail vire vite au jus de fruits sucré. Ici, le citron, le thé, le café ou les épices l’en empêchent.' },
       { type: 'recipes', title: 'Longs et pétillants', cols: 3, ids: ['ginger-no-jito', 'concombre-menthe', 'grenade-menthe', 'pomme-cannelle-fizz', 'pamplemousse-romarin', 'lime-rickey'] },
       { type: 'text', title: 'La liste de courses', text: 'Pour les recettes pétillantes : des citrons verts et jaunes, de la menthe, du romarin, un concombre, de l’eau gazeuse, de la ginger beer, des jus de pomme, de grenade et de pamplemousse, des sirops de sucre, de cannelle et de menthe.' },
       { type: 'recipes', title: 'Fruités et acidulés', cols: 3, ids: ['brume-earl-grey', 'pinch-hitter', 'distinguished-guest', 'dawn-patrol', 'prohibition-daisy', 'big-juicy'] },
-      { type: 'tip', text: 'La plupart des bitters contiennent de l’alcool, environ 45 % pour l’Angostura. Pour un verre vraiment sans alcool, choisir des bitters sans alcool.' },
-      { type: 'recipes', title: 'Au café, pour l’amertume', cols: 3, ids: ['espresso-tonic', 'cold-brew-julep', 'pineapple-espresso-tonic'] },
+      { type: 'tip', text: 'La plupart des bitters contiennent de l’alcool (44,7 % pour l’Angostura). Il en existe sans alcool : le Dawn Patrol en utilise.' },
+      { type: 'recipes', title: 'Au café', cols: 3, ids: ['espresso-tonic', 'cold-brew-julep', 'pineapple-espresso-tonic'] },
       { type: 'recipes', title: 'Au chaud', cols: 3, ids: ['cidre-chaud', 'the-gingembre-citron', 'golden-milk'] },
       { type: 'text', title: 'Avant un arrêt complet', text: 'En cas de consommation quotidienne ou importante, un arrêt brutal peut être dangereux : en parler d’abord à un médecin. Alcool Info Service répond au 0 980 980 930, de 8 h à 23 h, tous les jours (appel anonyme et non surtaxé).' }
     ] },

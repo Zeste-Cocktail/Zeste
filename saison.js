@@ -26,13 +26,11 @@ const homeColl = c => !dryOn() || collRecipes(c).every(isNA);
 const homeFilter = () => ({ ...F_DEFAULT(), alc: UI.view === 'home' && dryOn() ? 'na' : '' });
 
 function dryHTML() {
-  return `<h2 class="intro-t" id="intro-t">Un janvier sans alcool ?</h2>
-    <p>Le Dry January, ou Défi de janvier, est né au Royaume-Uni en 2013 : un mois de pause pour faire le point sur l'alcool, et boire moins ensuite.</p>
-    <ul class="intro-list dry-why"><li>L'alcool augmente le risque de plusieurs cancers et d'hypertension. Boire moins réduit ce risque, sans l'annuler.</li>
-      <li>Après un mois de pause, 71 % des participants interrogés disaient mieux dormir, et 67 % avoir plus d'énergie.</li>
-      <li>Repères toute l'année : 10 verres par semaine et 2 par jour au plus, et pas tous les jours.</li></ul>
-    <p class="hint">Sources : <a href="https://www.sante.fr/node/5569777" target="_blank" rel="noopener">sante.fr</a>, <a href="https://www.santepubliquefrance.fr/presse/2019/alcool-et-sante-ameliorer-les-connaissances-et-reduire-les-risques" target="_blank" rel="noopener">Santé publique France</a>, <a href="https://www.sussex.ac.uk/broadcast/read/47131" target="_blank" rel="noopener">université du Sussex</a> (enquête sur l'édition 2018).</p>
-    <p>Avec le défi, l'accueil ne montre plus que des recettes sans alcool, jusqu'au 31 janvier. Il s'arrête à tout moment, et ce choix reste sur cet appareil.</p>
+  return `<div class="dry-head"><h2 class="intro-t" id="intro-t">Un janvier sans alcool ?</h2><span aria-hidden="true">${Verres.dessin({ g: 'Highball', c: '#C2334F', k: 'mint', i: 'glacons', b: 1 })}</span></div>
+    <p>Le Dry January, ou Défi de janvier, est né au Royaume-Uni en 2013 : un mois sans alcool pour faire le point sur sa consommation, puis boire moins le reste de l'année.</p>
+    <p>L'alcool augmente le risque d'hypertension et de plusieurs cancers, et boire moins réduit ce risque. Parmi les participants interrogés après l'édition 2018, 71 % disaient mieux dormir et 67 % avoir plus d'énergie. Toute l'année, les repères de santé sont de 10 verres par semaine et 2 par jour au plus, avec des jours sans alcool.</p>
+    <p class="hint">Sources : <a href="https://www.sante.fr/node/5569777" target="_blank" rel="noopener">sante.fr</a>, <a href="https://www.santepubliquefrance.fr/presse/2019/alcool-et-sante-ameliorer-les-connaissances-et-reduire-les-risques" target="_blank" rel="noopener">Santé publique France</a>, <a href="https://www.sussex.ac.uk/broadcast/read/47131" target="_blank" rel="noopener">université du Sussex</a>.</p>
+    <p>Jusqu'au 31 janvier, l'accueil ne montre que des recettes sans alcool. Le défi peut s'arrêter à tout moment depuis l'accueil, et la réponse reste sur cet appareil.</p>
     <p class="intro-warn">En cas de consommation quotidienne ou importante, un arrêt brutal peut être dangereux : en parler d'abord à un médecin, ou à Alcool Info Service (0 980 980 930, de 8 h à 23 h, appel anonyme et non surtaxé).</p>
     <div class="intro-btns"><button type="button" class="btn primary" data-act="dry-yes">Relever le défi</button><button type="button" class="btn" data-act="dry-no">Non merci</button></div>`;
 }
@@ -50,6 +48,11 @@ function dryAsk() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') dryAsk(); });
 
+/* Rangée de saison de l'accueil : ses cartes, puis l'état du défi dans la même section. */
+function seasonHTML(c, cards) {
+  const row = c ? hrow(esc(c.name), cards, `<button class="btn small ghost" data-act="open-coll" data-id="${esc(c.id)}">Tout voir</button>`) : '', note = dryNoteHTML();
+  return row ? row.replace(/<\/section>$/, note + '</section>') : note;
+}
 /* Sous la rangée de saison : état du défi, et de quoi l'arrêter ou le relever plus tard. */
 function dryNoteHTML() {
   if (!dryMonth() || partyLens()) return '';

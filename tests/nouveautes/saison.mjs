@@ -121,6 +121,7 @@ const scan = () => q.evaluate(() => {
 const before = await scan();
 ok(before.alc > 10 && before.bad.length > 5 && before.base > 0 && before.ings.includes('vermouth-rouge'), 'défi refusé : accueil habituel');
 await q.click('.dry-note [data-act="dry-open"]'); ok(await step() === 'dry', '« Relever le défi » sous la rangée');
+ok(await q.evaluate(() => { const n = document.querySelector('.dry-note'); return !!n.closest('.hsec').querySelector('.hrow') && !!document.querySelector('.dry-head svg'); }), 'état du défi dans la section de la rangée, verre dessiné dans la fenêtre');
 await q.click('[data-act="dry-yes"]');
 const on = await scan(); console.log('Accueil pendant le défi :', on.rows.join(' | '), '; collections :', on.colls.join(', '));
 ok(on.feat && on.n > 30 && on.alc === 0, `aucune recette alcoolisée sur l'accueil (${on.n} cartes, ${on.alc})`);

@@ -9,12 +9,12 @@ values ('janvier-sans-alcool', 6, $json${
   "group": "Sans alcool",
   "name": "Janvier sans alcool",
   "curator": "Sélection Zeste",
-  "desc": "Dix-huit cocktails sans alcool pour le Dry January : des bulles, des épices, de l’amertume et trois boissons chaudes.",
+  "desc": "Des cocktails sans alcool pour le Dry January, du Ginger No-jito au jus de pomme chaud aux épices.",
   "blocks": [
     {
       "type": "text",
       "title": "Un mois de pause",
-      "text": "Du 1er au 31 janvier, le Dry January, ou Défi de janvier, propose un mois sans alcool pour faire le point sur sa consommation. L’alcool augmente le risque de plusieurs cancers et d’hypertension ; boire moins réduit ce risque.\n\nCes recettes gardent ce qui fait un cocktail : un équilibre entre le sucre et l’acidité, de l’amertume, des épices, des bulles."
+      "text": "Le Dry January, ou Défi de janvier, propose d’arrêter l’alcool pendant tout le mois pour faire le point sur sa consommation. L’alcool augmente le risque d’hypertension et de plusieurs cancers, et boire moins réduit ce risque.\n\nSans alcool, un cocktail vire vite au jus de fruits sucré. Ici, le citron, le thé, le café ou les épices l’en empêchent."
     },
     {
       "type": "recipes",
@@ -49,11 +49,11 @@ values ('janvier-sans-alcool', 6, $json${
     },
     {
       "type": "tip",
-      "text": "La plupart des bitters contiennent de l’alcool, environ 45 % pour l’Angostura. Pour un verre vraiment sans alcool, choisir des bitters sans alcool."
+      "text": "La plupart des bitters contiennent de l’alcool (44,7 % pour l’Angostura). Il en existe sans alcool : le Dawn Patrol en utilise."
     },
     {
       "type": "recipes",
-      "title": "Au café, pour l’amertume",
+      "title": "Au café",
       "cols": 3,
       "ids": [
         "espresso-tonic",
