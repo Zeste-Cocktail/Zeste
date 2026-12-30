@@ -31,6 +31,7 @@ Navigateur (appli)                         Supabase (eu-west-1)
 | `glace.js` | Liste de courses chiffrée (bouteilles, glace, agrumes) et repère de glace de la party |
 | `carnet.js` | Carnet privé (ce qui a été préparé) et « Mon année Zeste » |
 | `accueil.js` | Présentation au premier lancement, astuces, rappel d'installation |
+| `saison.js` | Collections de saison sur l'accueil, défi de janvier |
 | `communaute.js` | Publications pour tous, signalements, nom affiché, écran Modération, Conditions d'utilisation |
 | `tendances.js` | Rangées « Les plus aimés » et « Préparés en ce moment » |
 | `audience.js` | Mesure d'audience sans cookie (Umami Cloud, UE) |

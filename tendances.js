@@ -31,7 +31,7 @@ async function trRefresh() {
 /* Recettes d'une rangée, dans l'ordre, présentes dans le catalogue de l'appareil. */
 function trList(kind) {
   return TR.rows.filter(x => x.kind === kind).sort((a, b) => a.rank - b.rank)
-    .map(x => ({ x, r: S.recipes.find(r => r.id === x.recipe_id) })).filter(o => o.r);
+    .map(x => ({ x, r: S.recipes.find(r => r.id === x.recipe_id) })).filter(o => o.r && homeRec(o.r));
 }
 function trHomeHTML() {
   const liked = trList('liked'), made = trList('made');
@@ -39,7 +39,7 @@ function trHomeHTML() {
   return row('Les plus aimés', liked, x => `${fmtRating(x.score)} ★ · ${x.accounts} notes`)
     + row('Préparés en ce moment', made, x => `${x.accounts} ${plural(x.accounts, 'membre')} ce mois-ci`);
 }
-const trShown = () => ['liked', 'made'].some(k => trList(k).length >= TR_MIN);
+const trShown = () => dryOn() || ['liked', 'made'].some(k => trList(k).length >= TR_MIN);
 
 /* ---------- réglage dans Compte ---------- */
 function trSettingHTML() {

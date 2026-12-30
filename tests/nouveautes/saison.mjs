@@ -12,9 +12,9 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const errs = [], ID = 'janvier-sans-alcool', ROW = '#view .hrow[data-row="Janvier sans alcool"]';
 
-async function open(opts, date) {
+async function open(opts, date, intro) {
   const c = await b.newContext({ serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris', ...opts });
-  await c.addInitScript(() => localStorage.setItem('zeste.intro', 'off'));
+  if (!intro) await c.addInitScript(() => localStorage.setItem('zeste.intro', 'off'));
   await c.route('https://*.supabase.co/**', r => {
     const tb = new URL(r.request().url()).pathname.split('/').pop(), f = CAT && path.join(CAT, tb + '.json');
     if (!f || !/\/rest\/v1\/(recipes|ingredients|collections|preps)$/.test(new URL(r.request().url()).pathname)) return r.abort();
@@ -78,6 +78,79 @@ ok(gone[0] === 0 && gone[1] > 0, 'collection absente du catalogue : pas de rang�
 const d = await open({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark' }, '2027-01-05T19:30:00+01:00');
 await d.locator(ROW).scrollIntoViewIfNeeded(); await d.screenshot({ path: OUT + '/3-accueil-ordinateur.png' });
 await d.evaluate(id => openCollection(id), ID); await d.waitForSelector('.coll-page'); await d.waitForTimeout(400); await d.screenshot({ path: OUT + '/4-collection-ordinateur.png' });
+
+// ---------- le défi : quand il est proposé ----------
+const q = await open({ ...phone, colorScheme: 'light' }, '2027-01-02T19:30:00+01:00', true);
+const step = () => q.evaluate(() => IN.step), wake = () => q.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+const reload = async d => { await q.clock.setFixedTime(new Date(d)); await q.waitForTimeout(700); await q.reload(); await q.waitForFunction(() => document.querySelector('#view').children.length > 0 && introState().opens); await q.waitForTimeout(200); if (CAT) await q.waitForFunction(() => CAT_STAMP); };
+ok(await step() === 'hello', 'première ouverture : la présentation, pas le défi');
+await reload('2027-01-02T19:40:00+01:00'); ok(await step() === 'hello', 'présentation pas finie : elle revient, toujours pas de défi');
+await q.click('[data-act="intro-done"]'); ok(await step() === null, 'présentation passée : le défi attend');
+await wake(); ok(await step() === null, 'retour dans l\'appli juste après la présentation : le défi attend encore');
+await reload('2027-01-11T10:00:00+01:00'); ok(await step() === null, 'plus proposé le 11 janvier');
+await reload('2026-12-31T10:00:00+01:00'); ok(await step() === null, 'pas proposé en décembre');
+await wake(); await q.clock.setFixedTime(new Date('2027-01-01T09:00:00+01:00')); await wake(); ok(await step() === 'dry', 'appli restée ouverte au passage de l\'année : proposé au retour');
+await reload('2027-01-03T19:30:00+01:00'); ok(await step() === 'dry', 'sans réponse : proposé à l\'ouverture suivante');
+const dt = (await q.locator('#intro').innerText()).replace(/\s/g, ' ');
+ok(/arrêt brutal/.test(dt) && /0 980 980 930/.test(dt), 'fenêtre : mise en garde');
+ok(!/(?<!\p{L})(tu|ton|ta|tes|toi|vous|votre|vos)(?!\p{L})/iu.test(dt), 'fenêtre : texte impersonnel');
+ok(await q.evaluate(() => { const i = document.querySelector('.intro-in'); return i.scrollHeight <= i.clientHeight + 1 && i.scrollWidth <= i.clientWidth; }), 'fenêtre : tout tient sur un téléphone');
+await q.screenshot({ path: OUT + '/5-defi-telephone.png' });
+await q.keyboard.press('Escape'); ok(await step() === null && await q.evaluate(() => S.dry.on === false), 'Échap : réponse « non »');
+await reload('2027-01-04T19:30:00+01:00'); ok(await step() === null, 'refusé : plus redemandé');
+
+// ---------- le défi : l'accueil ----------
+// Bar complet, étoiles, vues, tendances, bouteille ouverte et liste perso : tout ce qui peut ramener de l'alcool sur l'accueil.
+await q.evaluate(() => {
+  S.owned = [...new Set(S.recipes.flatMap(r => r.ings.map(i => i.id)))];
+  ['negroni', 'daiquiri', 'lime-rickey', 'shirley-temple'].forEach((id, i) => { S.ratings[id] = 5; S.views[id] = { n: 1, t: 1000 + i }; });
+  S.fresh = { 'vermouth-rouge': { at: '2026-10-01' }, 'ananas': { at: '2026-12-20' } };
+  TR.rows = ['liked', 'made'].flatMap(kind => S.recipes.slice(0, 40).concat(S.recipes.filter(isNA)).map((r, i) => ({ kind, rank: i, recipe_id: r.id, score: 4.5, accounts: 9 })));
+  save(); render();
+});
+const scan = () => q.evaluate(() => {
+  const v = document.querySelector('#view'), ids = [...v.querySelectorAll('[data-act="open"]')].map(x => x.dataset.id), alc = ids.filter(id => !isNA(S.recipes.find(r => r.id === id)));
+  const colls = [...v.querySelectorAll('.coll-mini')].map(x => x.dataset.id), bad = colls.filter(id => !collRecipes(findColl(id)).every(isNA));
+  return { n: ids.length, alc: alc.length, colls, bad, base: v.querySelectorAll('[data-act="go-base"]').length, rows: [...v.querySelectorAll('.hsec h2')].map(x => x.textContent),
+    near: [...v.querySelectorAll('.hrow[data-row="Pour vous"] .hsub')].map(x => x.textContent), ings: [...v.querySelectorAll('[data-act="ing-info"]')].map(x => x.dataset.id), feat: !!v.querySelector('.moment'), note: (v.querySelector('.dry-note') || {}).textContent || '' };
+});
+const before = await scan();
+ok(before.alc > 10 && before.bad.length > 5 && before.base > 0 && before.ings.includes('vermouth-rouge'), 'défi refusé : accueil habituel');
+await q.click('.dry-note [data-act="dry-open"]'); ok(await step() === 'dry', '« Relever le défi » sous la rangée');
+await q.click('[data-act="dry-yes"]');
+const on = await scan(); console.log('Accueil pendant le défi :', on.rows.join(' | '), '; collections :', on.colls.join(', '));
+ok(on.feat && on.n > 30 && on.alc === 0, `aucune recette alcoolisée sur l'accueil (${on.n} cartes, ${on.alc})`);
+ok(on.bad.length === 0 && on.colls.includes(ID), 'aucune collection avec de l\'alcool');
+ok(on.base === 0, '« Par alcool » retiré');
+ok(!on.ings.includes('vermouth-rouge') && on.ings.includes('ananas'), 'anti-gaspi : le jus d\'ananas, pas le vermouth');
+ok(!on.near.some(x => /Negroni|Daiquiri/i.test(x)), '« Pour vous » ne cite pas de cocktail alcoolisé');
+ok(on.rows.includes('Les plus aimés') && on.rows.includes('Mieux notés') && on.rows.includes('Pour vous'), 'les rangées restent, filtrées');
+for (const h of [3, 8, 12, 15, 19, 22]) {
+  await q.clock.setFixedTime(new Date(`2027-01-06T${String(h).padStart(2, '0')}:10:00+01:00`)); await q.evaluate(() => render()); const x = await scan();
+  ok(x.feat && x.alc === 0, `à ${h} h : cocktail du moment sans alcool`);
+}
+const feats = new Set();
+for (let j = 5; j <= 14; j++) { await q.clock.setFixedTime(new Date(`2027-01-${String(j).padStart(2, '0')}T19:10:00+01:00`)); feats.add(await q.evaluate(() => { render(); return document.querySelector('#view .moment-v').dataset.id; })); }
+ok(feats.size >= 5, `à l'heure de l'apéro, le cocktail du moment varie d'un soir à l'autre (${feats.size} en 10 soirs)`);
+await q.evaluate(() => window.scrollTo(0, 0)); await q.screenshot({ path: OUT + '/6-accueil-defi.png' });
+await q.locator('.dry-note').scrollIntoViewIfNeeded(); await q.screenshot({ path: OUT + '/7-note-defi.png' });
+
+// ---------- le défi : le reste de l'appli, la fin ----------
+await q.locator('[data-act="go-cat"][data-v="ok"]').click();
+ok(await q.evaluate(() => UI.view === 'catalogue' && UI.f.alc === 'na'), '« Tout voir » : catalogue filtré sans alcool');
+await q.evaluate(() => { navView('home'); }); await q.evaluate(() => { UI.f = F_DEFAULT(); navView('catalogue'); });
+ok(await q.evaluate(() => [...document.querySelectorAll('#view [data-act="open"]')].some(x => !isNA(S.recipes.find(r => r.id === x.dataset.id)))), 'catalogue : toujours complet');
+ok(await q.evaluate(() => !SYNC_KEYS.some(k => JSON.stringify(SYNC[k].get({ ...realS(), dry: { y: 2027, on: 'TEMOIN' } })).includes('TEMOIN'))), 'réponse jamais synchronisée');
+await reload('2027-01-20T19:30:00+01:00'); await q.evaluate(() => navView('home')); { const x = await scan(); ok(x.n > 30 && x.alc === 0 && await step() === null, 'gardé après rechargement'); }
+await q.clock.setFixedTime(new Date('2027-02-01T19:30:00+01:00')); await q.evaluate(() => tickClock());
+const feb = await scan(); ok(feb.alc > 10 && feb.base > 0 && !feb.note, '1er février : accueil habituel, sans rien toucher');
+await q.clock.setFixedTime(new Date('2027-01-21T19:30:00+01:00')); await q.evaluate(() => tickClock()); ok((await scan()).alc === 0, 'toujours en cours le 21 janvier');
+await q.click('.dry-note [data-act="dry-no"]'); ok((await scan()).alc > 10, '« Arrêter le défi » : accueil habituel tout de suite');
+await reload('2028-01-02T19:30:00+01:00'); ok(await step() === 'dry', 'proposé de nouveau l\'année suivante');
+await q.click('[data-act="dry-no"]'); ok(await step() === null, '« Non merci »');
+
+// Ordinateur, thème sombre.
+await d.evaluate(() => { closeSheetRaw(); introOpen('dry', true); }); await d.waitForTimeout(300); await d.screenshot({ path: OUT + '/8-defi-ordinateur.png' });
 ok(!errs.length, 'aucune erreur JS ' + errs.join(' | '));
 console.log(`\nCollections de saison : ${pass} vérifications OK, ${fail} échecs. Captures : ${OUT}`);
 await b.close(); web.close(); process.exit(fail ? 1 : 0);

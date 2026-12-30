@@ -158,7 +158,7 @@ function freshPrepHTML(p) {
 }
 /* Accueil : un seul petit bloc, quel que soit le nombre d'ingrédients (3 lignes au plus), et une rangée de recettes qui les utilisent. */
 function freshHomeHTML(an) {
-  const L = freshDue(); if (!L.length) return '';
+  const L = freshDue().filter(x => homeIng(x.id)); if (!L.length) return '';
   const uses = (r, id) => r.ings.some(row => !row.opt && row.id === id);
   const line = x => {
     const t = x.st === 'check' ? `${freshVerb(x, true)} ${freshAgo(x)}, à vérifier` : `${freshVerb(x, true)} ${freshAgo(x)}, encore ${jours(x.left)}`;
@@ -166,7 +166,7 @@ function freshHomeHTML(an) {
   };
   const shown = L.slice(0, 3), rest = L.slice(3), ids = L.map(x => x.id);
   const ok = r => !an.get(r.id).miss.length;
-  const recs = S.recipes.filter(r => !r.ver && ids.some(id => uses(r, id))).map(r => ({ r, k: ids.filter(id => uses(r, id)).length, first: ids.find(id => uses(r, id)) }))
+  const recs = S.recipes.filter(r => homeRec(r) && !r.ver && ids.some(id => uses(r, id))).map(r => ({ r, k: ids.filter(id => uses(r, id)).length, first: ids.find(id => uses(r, id)) }))
     .sort((a, b) => (ok(b.r) ? 1 : 0) - (ok(a.r) ? 1 : 0) || b.k - a.k || ids.indexOf(a.first) - ids.indexOf(b.first) || (S.ratings[b.r.id] || 0) - (S.ratings[a.r.id] || 0) || byRecName(a.r, b.r)).slice(0, 12);
   // Sous chaque carte : réalisable ou non, et l'ingrédient qu'elle finit quand il y en a plusieurs.
   const sub = o => [ok(o.r) ? 'Réalisable' : 'Manque ' + an.get(o.r.id).miss.length, ids.length > 1 ? ingName(o.first) : ''].filter(Boolean).join(' · ');

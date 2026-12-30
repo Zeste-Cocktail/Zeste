@@ -93,14 +93,14 @@ function nearHTML(r) {
    Chaque carte dit de quelle recette elle vient ; au plus 4 cartes par recette d'origine quand il y en a plusieurs. */
 function forYou(max) {
   const rt = S.ratings || {}, pool = nearPool();
-  const seeds = S.recipes.filter(r => rt[r.id] >= NEAR.seedMin), low = S.recipes.filter(r => rt[r.id] > 0 && rt[r.id] <= NEAR.lowMax);
+  const seeds = S.recipes.filter(r => rt[r.id] >= NEAR.seedMin && homeRec(r)), low = S.recipes.filter(r => rt[r.id] > 0 && rt[r.id] <= NEAR.lowMax);
   if (!seeds.length) return [];
   const idf = nearIdf(pool), own = ownedSet(), seen = new Set(seeds.map(r => r.id));
   /* Une recette dont l'utilisateur a déjà fait sa version, ou déjà notée, n'est plus une découverte. */
   S.recipes.forEach(r => { if (r.ver && r.parent) seen.add(r.parent); if (rt[r.id]) seen.add(r.id); });
   const out = [];
   pool.forEach(x => {
-    if (seen.has(x.id)) return;
+    if (seen.has(x.id) || !homeRec(x)) return;
     let best = 0, from = null, bad = 0;
     seeds.forEach(sd => { const s = nearSim(sd, x, idf) * (rt[sd.id] >= 5 ? 1 : .94); if (s > best) { best = s; from = sd; } });
     low.forEach(l => { bad = Math.max(bad, nearSim(l, x, idf)); });
