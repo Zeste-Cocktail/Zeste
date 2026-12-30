@@ -16,6 +16,9 @@ const ids = fs.readdirSync(path.join(SITE, 'recette')), pages = new Map(ids.map(
 const dec = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[k]);
 const un = (h, re) => dec((re.exec(h) || [])[1] || ''), lds = h => [...h.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m => JSON.parse(m[1]));
 ok(ids.length >= 200, `au moins 200 pages (${ids.length})`);
+// Icône dans les résultats de Google : PNG de plus de 48 px déclaré sur l'accueil et les pages (le SVG n'y est pas pris en charge).
+ok([lire('index.html'), lire('recettes/index.html'), pages.get('negroni')].every(h => /<link rel="icon" href="\/?icons\/icon-192\.png" sizes="192x192"/.test(h)) && fs.existsSync(path.join(SITE, 'icons/icon-192.png')) && fs.existsSync(path.join(SITE, 'favicon.ico')), 'icône PNG de 192 px et favicon.ico');
+const acc = lds(lire('index.html'))[0]; ok(acc['@type'] === 'WebSite' && acc.publisher.logo.endsWith('/icons/icon-512.png'), "logo dans les données de l'accueil");
 const titres = new Set(), descs = new Set(), soucis = [];
 const existe = u => { const p = path.join(SITE, u.replace(/[?#].*$/, '')); return fs.existsSync(p) && (!fs.statSync(p).isDirectory() || fs.existsSync(path.join(p, 'index.html'))); };
 for (const [id, h] of [...pages, ['/recettes/', lire('recettes/index.html')]]) {
