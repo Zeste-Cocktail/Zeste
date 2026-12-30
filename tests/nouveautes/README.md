@@ -134,7 +134,8 @@ SITE=/tmp/site CATALOGUE=<même dossier> PLAYWRIGHT=/chemin/vers/node_modules/pl
 
 `verres.mjs` (dessins de `verres.js`) : toutes les combinaisons de verre, garniture, bord et glace donnent un SVG valide ; glaçons jamais l'un
 dans l'autre ; un seul gros glaçon dans un old fashioned, sauf glace pilée ou petits glaçons ; mousse, crème et bulles d'après les ingrédients ;
-grand rond sur la fiche ouverte seulement ; valeurs hostiles ; aperçu du formulaire.
+grand rond sur la fiche ouverte seulement ; garnitures fendues à cheval sur le bord ; contenants des préparations maison ; valeurs hostiles ;
+aperçu du formulaire.
 
 ```sh
 PLAYWRIGHT=/chemin/vers/node_modules/playwright node tests/nouveautes/verres.mjs

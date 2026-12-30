@@ -63,7 +63,7 @@ const one = await days(20, () => { const r = S.recipes.find(x => !hasPic(x) && x
 ok(one.real === 20, 'bar réduit à une recette sans photo : elle reste le cocktail du moment (réalisable avant photo)');
 await p.clock.setFixedTime(new Date('2027-01-05T18:30:00Z'));
 const a = await p.evaluate(() => { render(); return document.querySelector('#view').innerHTML; }), a2 = await p.evaluate(() => { render(); return document.querySelector('#view').innerHTML; });
-const sansIds = h => h.replace(/\bv\d+(?=[glob]\b)/g, ''); // numéros des découpes des verres (verres.js), nouveaux à chaque dessin
+const sansIds = h => h.replace(/\bv\d+(?=[globw]\b)/g, ''); // numéros des découpes des verres (verres.js), nouveaux à chaque dessin
 ok(sansIds(a) === sansIds(a2), 'même jour : l\'accueil ne bouge pas d\'un affichage à l\'autre');
 await p.evaluate(() => { S.owned = [...new Set(S.recipes.flatMap(r => r.ings.map(i => i.id)))]; save(); render(); window.scrollTo(0, 0); });
 await p.screenshot({ path: OUT + '/accueil.png' });
