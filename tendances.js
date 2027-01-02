@@ -40,7 +40,13 @@ function avgOf(r) {
   const id = r && !r.host ? r.pubId || r.id : '', x = id && TR.rows.find(t => t.kind === 'liked' && t.recipe_id === id);
   return x && +x.score > 0 ? { score: +x.score, n: +x.accounts } : null;
 }
-const avgHTML = r => { const a = avgOf(r); return a ? `<p class="avg"><span><b>${fmtRating(a.score)}</b> <span class="st" aria-hidden="true">★</span><span class="sr"> sur 5 en moyenne</span></span> <span>${a.n} notes</span></p>` : ''; };
+/* Ligne sous le nom : moyenne et nombre d'avis (avis.js), chacun seulement s'il existe. plain : sans lien vers les avis (leur propre page). */
+const avgHTML = (r, plain) => {
+  const a = avgOf(r), n = rvN(r), out = [];
+  if (a) out.push(`<span><b>${fmtRating(a.score)}</b> <span class="st" aria-hidden="true">★</span><span class="sr"> sur 5 en moyenne</span></span> <span>${a.n} notes</span>`);
+  if (n) out.push(plain ? `<span>${n} avis</span>` : `<button type="button" data-act="rv-see">${n} avis</button>`);
+  return out.length ? `<p class="avg">${out.join(' ')}</p>` : '';
+};
 function trHomeHTML() {
   const liked = trList('liked'), made = trList('made');
   const row = (title, list, sub) => list.length >= TR_MIN ? hrow(title, list.slice(0, 14).map(o => hcard(o.r, sub(o.x)))) : '';

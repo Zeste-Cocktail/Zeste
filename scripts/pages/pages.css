@@ -81,3 +81,12 @@ h1{font-size:64px}
 article{grid-template-columns:1fr 1fr;gap:36px 40px;align-items:start}
 }
 @media print{.top nav,.app,.acts,.links{display:none}}
+#avis[hidden]{display:none}
+#avis .rvs{display:grid;gap:24px;margin-bottom:16px}
+#avis article{display:block;max-width:62ch}
+#avis article p{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+#avis .by,#avis .rv-foot{font-size:14px;color:var(--muted)}
+#avis .by b{font-weight:600}
+#avis .by .st{color:#B97812}
+#avis .rv-foot a{font-size:15px;margin-right:12px}
+@media (prefers-color-scheme:dark){#avis .by .st{color:#E6A83C}}

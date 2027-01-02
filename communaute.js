@@ -155,7 +155,7 @@ const cmNameClean = v => String(v || '').replace(/\s+/g, ' ').trim();
 async function cmSaveName(v) {
   const n = cmNameClean(v);
   if (n === (CM.name || '')) return true;
-  if (!n && Object.keys(CM.own).length) throw new Error('Un nom affiché reste nécessaire tant que des recettes sont publiées.');
+  if (!n && (Object.keys(CM.own).length || (RV.mine && RV.mine.live.length))) throw new Error('Un nom affiché reste nécessaire tant que des recettes ou des avis sont publiés.');
   const e = n ? cmNameErr(n) : ''; if (e) throw new Error(e);
   const rows = await (await accFetch(`rest/v1/profiles?id=eq.${encodeURIComponent(ACC.s.uid)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ public_name: n || null, updated_at: new Date().toISOString() }) })).json();
   if (!rows.length) throw new Error('profil introuvable, se reconnecter');
@@ -181,14 +181,15 @@ async function cmMineLoad() {
 async function cmModLoad() {
   const [queue, reports] = await Promise.all([
     cmGetBars('community_requests', 'id,author,author_name,recipe_id,kind,data,note,created_at', 'state=eq.pending&order=created_at.asc&limit=100'),
-    accFetch('rest/v1/community_reports?select=id,recipe_id,reason,note,created_at&state=eq.open&order=created_at.desc&limit=500').then(r => r.json())]);
+    accFetch('rest/v1/community_reports?select=id,recipe_id,reason,note,created_at&state=eq.open&order=created_at.desc&limit=500').then(r => r.json()),
+    rvModLoad()]); // avis à relire et signalés (avis.js)
   const ids = [...new Set([...reports.map(x => x.recipe_id), ...queue.filter(q => q.kind !== 'publish').map(q => q.recipe_id)])].filter(x => CM_ID.test(x));
   const recs = await (await accFetch(`rest/v1/community_recipes?select=id,author,author_name,data,hidden,published_at&or=(hidden.is.true${ids.length ? `,id.in.(${ids.join(',')})` : ''})`)).json();
   CM.queue = queue; CM.reports = reports; CM.mrecs = Object.fromEntries(recs.map(r => [r.id, r]));
 }
 /* Après connexion, au démarrage, et au retour dans l'appli après 10 minutes. */
 function cmCheck(force) {
-  if (!cmLogged()) { Object.assign(CM, { name: null, trends: null, mod: false, mine: [], own: {}, queue: [], reports: [], mrecs: {}, loadedAt: 0 }); cmBadge(); return Promise.resolve(); }
+  if (!cmLogged()) { Object.assign(CM, { name: null, trends: null, mod: false, mine: [], own: {}, queue: [], reports: [], mrecs: {}, loadedAt: 0 }); Object.assign(RV, { mine: null, queue: [], flagged: [] }); cmBadge(); return Promise.resolve(); }
   if (CM.busy) return CM.busy;
   if (!force && Date.now() - CM.checkedAt < 60e3) return Promise.resolve();
   CM.busy = (async () => {
@@ -197,8 +198,8 @@ function cmCheck(force) {
       const [prof, mod] = await Promise.all([accFetch('rest/v1/profiles?select=*').then(r => r.json()), cmRpc('is_moderator')]);
       const pr = prof[0] || {};
       CM.name = pr.public_name || ''; CM.trends = 'trends' in pr ? pr.trends !== false : null; CM.mod = mod === true;
-      await cmMineLoad();
-      if (CM.mod) await cmModLoad(); else { CM.queue = []; CM.reports = []; CM.mrecs = {}; }
+      await cmMineLoad(); await rvMineLoad();
+      if (CM.mod) await cmModLoad(); else { CM.queue = []; CM.reports = []; CM.mrecs = {}; RV.queue = []; RV.flagged = []; }
       CM.loadedAt = Date.now();
     } catch (e) { /* base sans communaute.sql, ou hors ligne : rien à montrer */ }
     finally { CM.checkedAt = Date.now(); CM.busy = null; cmBadge(); cmRefreshUI(); }
@@ -208,6 +209,7 @@ function cmCheck(force) {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cmLogged() && Date.now() - CM.checkedAt > 10 * 60e3) cmCheck(); });
 /* Réaffiche ce qui montre l'état (Données, Modération, fiche d'une création), sans toucher à un formulaire ouvert. */
 function cmRefreshUI() {
+  rvRepaint();
   if (sheetState && sheetState.type === 'detail' && !UI.cmPub && !UI.cmReport && !UI.cmRemove) { const r = S.recipes.find(x => x.id === sheetState.id); if (r && (r.pubId || cmCanPub(r))) { restoring = true; openDetail(r.id, true); restoring = false; } }
   else if (!sheetState && ['data', 'mod'].includes(UI.view)) { const y = window.scrollY; render(); window.scrollTo(0, y); }
 }
@@ -220,15 +222,15 @@ function cmReportGroups() {
   CM.reports.forEach(x => { if (!g.has(x.recipe_id)) g.set(x.recipe_id, []); g.get(x.recipe_id).push(x); });
   return [...g.entries()].map(([id, list]) => ({ id, list, rec: CM.mrecs[id] || null }));
 }
-const cmModCount = () => CM.mod ? CM.queue.length + cmReportGroups().length : 0;
+const cmModCount = () => CM.mod ? CM.queue.length + cmReportGroups().length + rvModCount() : 0;
 function cmBadge() {
-  const n = cmNews().length + cmModCount();
+  const n = cmNews().length + rvNews().length + cmModCount();
   document.querySelectorAll('.data-badge').forEach(b => { b.textContent = n; b.hidden = !n; });
   document.querySelectorAll('[data-act="view"][data-v="data"]').forEach(b => { if (b.classList.contains('top-btn')) b.setAttribute('aria-label', n ? `Données et réglages : ${n} ${plural(n, 'nouveauté')}` : 'Données et réglages'); });
 }
 /* Données affichées : les décisions sont vues. */
 function cmSeen() {
-  if (!cmNews().length) return;
+  if (!cmNews().length && !rvNews().length) return;
   realS().cmSeen = Date.now(); save(); cmBadge();
 }
 
@@ -458,7 +460,7 @@ function cmQueueCard(q) {
       <label class="field" for="md-ans-${q.id}"><span>Réponse à l'auteur (facultatif)</span><textarea id="md-ans-${q.id}" rows="2" maxlength="1000"></textarea></label>
       <div class="row-btns">${cmBtn('cm-dec', q.id, rm ? 'Accepter le retrait' : 'Valider et publier', 'primary').replace('data-id', 'data-v="accept" data-id')}${rm ? '' : cmBtn('cm-dec', q.id, 'Demander une correction').replace('data-id', 'data-v="changes" data-id')}${cmBtn('cm-dec', q.id, 'Refuser', 'danger').replace('data-id', 'data-v="refuse" data-id')}</div>
       ${q.author_name && !rm ? `<div class="row-btns">${cmBtn('cm-reset-name', q.author, UI.confirm === 'cm-name:' + q.author ? 'Confirmer : remettre le nom à zéro' : 'Nom choquant : le remettre à zéro', 'ghost')}</div>` : ''}
-    </div></article>`;
+    </div>${admKillHTML(q.author, q.author_name, 'cq' + q.id)}</article>`;
 }
 function cmReportCard(g) {
   const x = g.rec, r = x && cmRecipe(x, true), id = g.id;
@@ -469,6 +471,7 @@ function cmReportCard(g) {
     ${g.list.length ? `<ul class="plain">${g.list.map(y => `<li><b>${esc(why[y.reason] || y.reason)}</b> · ${cmFmtDate(y.created_at)}${y.note ? ` · « ${esc(y.note)} »` : ''}</li>`).join('')}</ul>` : '<p class="hint">Masquée par la modération, sans signalement ouvert.</p>'}
     <details><summary>Aperçu de la fiche</summary>${cmPreviewHTML(r)}</details>
     <div class="row-btns">${x && x.hidden ? act('show', 'Réafficher') : act('hide', 'Masquer')}${g.list.length ? act('close', 'Classer sans suite') : ''}${act('remove', UI.confirm === 'cm-remove:' + id ? 'Confirmer le retrait' : 'Retirer du catalogue', 'danger')}${x && x.author && x.author_name ? cmBtn('cm-reset-name', x.author, UI.confirm === 'cm-name:' + x.author ? 'Confirmer : remettre le nom à zéro' : 'Remettre le nom à zéro', 'ghost') : ''}</div>
+    ${admKillHTML(x && x.author, x && x.author_name, 'cr' + id)}
   </article>`;
 }
 function renderMod(m) {
@@ -476,10 +479,11 @@ function renderMod(m) {
   const groups = cmReportGroups(), hidden = Object.values(CM.mrecs).filter(x => x.hidden && !groups.some(g => g.id === x.id)).map(x => ({ id: x.id, list: [], rec: x }));
   m.innerHTML = `<h1 class="view">Modération</h1>
   <div class="about mod">
-  <p class="hint">Recettes proposées par les membres, à relire avant qu'elles soient visibles de tous, et signalements. Chaque décision est envoyée à l'auteur dans l'appli. <button type="button" class="linkish" data-act="cm-mod-refresh">Actualiser</button></p>
-  <section class="panel"><div class="shead"><h2>À valider</h2><span class="count">${CM.queue.length}</span></div>${CM.queue.length ? CM.queue.map(cmQueueCard).join('') : '<p class="hint">Rien à valider.</p>'}</section>
-  <section class="panel"><div class="shead"><h2>Signalements</h2><span class="count">${groups.length}</span></div>${groups.length ? groups.map(cmReportCard).join('') : '<p class="hint">Aucun signalement ouvert.</p>'}</section>
-  ${hidden.length ? `<section class="panel"><div class="shead"><h2>Masquées</h2><span class="count">${hidden.length}</span></div>${hidden.map(cmReportCard).join('')}</section>` : ''}
+  <p class="hint">Recettes et avis proposés par les membres, à relire avant qu'ils soient visibles de tous, et signalements. Chaque décision est envoyée à l'auteur dans l'appli. <button type="button" class="linkish" data-act="cm-mod-refresh">Actualiser</button></p>
+  <section class="panel"><div class="shead"><h2>Recettes à valider</h2><span class="count">${CM.queue.length}</span></div>${CM.queue.length ? CM.queue.map(cmQueueCard).join('') : '<p class="hint">Rien à valider.</p>'}</section>
+  <section class="panel"><div class="shead"><h2>Recettes signalées</h2><span class="count">${groups.length}</span></div>${groups.length ? groups.map(cmReportCard).join('') : '<p class="hint">Aucun signalement ouvert.</p>'}</section>
+  ${rvModHTML()}
+  ${hidden.length ? `<section class="panel"><div class="shead"><h2>Recettes masquées</h2><span class="count">${hidden.length}</span></div>${hidden.map(cmReportCard).join('')}</section>` : ''}
   <section class="panel"><p class="hint">Nommer un modérateur : requête SQL dans Supabase (voir le README). Les signalements et les demandes traitées sont effacés au bout d'un an.</p><div class="row-btns"><button class="btn small" data-act="view" data-v="data">← Données</button><button class="btn small" data-act="view" data-v="terms">Conditions d'utilisation</button></div></section>
   </div>`;
 }
@@ -488,7 +492,7 @@ function renderMod(m) {
 function cmNameHTML() {
   if (!cmLogged() || CM.name === null) return '';
   return `<div class="cm-name"><label class="field" for="cm-name"><span>Nom affiché</span><input type="text" id="cm-name" maxlength="30" autocomplete="nickname" value="${esc(CM.name)}" placeholder="Prénom, pseudo ou nom du bar"></label><button type="button" class="btn small" data-act="cm-name-save">Enregistrer</button></div>
-    <p class="hint">Montré sur les recettes publiées pour tous (« Création de … »), jamais l'adresse e-mail. Facultatif, sauf pour publier.</p><p class="err" id="cm-name-err" hidden></p>`;
+    <p class="hint">Montré sur les recettes et les avis publiés pour tous, jamais l'adresse e-mail. Facultatif, sauf pour publier.</p><p class="err" id="cm-name-err" hidden></p>`;
 }
 function cmDataPanels() {
   if (!cmLogged()) return '';
@@ -496,8 +500,8 @@ function cmDataPanels() {
   const label = r => { const s = cmState(r); return s.pub ? (s.pub.hidden ? 'Masquée' : s.pend ? 'Publiée, modification en attente' : 'Publiée') : s.pend ? 'En attente de validation' : s.last ? { changes: 'Correction demandée', refused: 'Refusée', accepted: 'Retirée' }[s.last.state] : 'Proposée'; };
   const mine = pubs.length && CM.loadedAt ? `<section class="panel"><h2>Mes publications</h2><ul class="plain cm-list">${pubs.map(r => `<li><button type="button" class="linkish" data-act="open" data-id="${esc(r.id)}">${esc(r.name)}</button> · ${label(r)}${news.has(r.pubId) ? ' <span class="new-dot">nouveau</span>' : ''}</li>`).join('')}</ul></section>` : '';
   const n = cmModCount();
-  const mod = CM.mod ? `<section class="panel"><h2>Modération</h2><p class="hint">${CM.queue.length} ${plural(CM.queue.length, 'recette')} à valider, ${cmReportGroups().length} ${plural(cmReportGroups().length, 'recette signalée')}.</p><div class="row-btns"><button type="button" class="btn small${n ? ' primary' : ''}" data-act="view" data-v="mod">Ouvrir la modération</button></div></section>` : '';
-  return mine + mod;
+  const mod = CM.mod ? `<section class="panel"><h2>Modération</h2><p class="hint">${CM.queue.length} ${plural(CM.queue.length, 'recette')} à valider, ${cmReportGroups().length} ${plural(cmReportGroups().length, 'recette signalée')}${RV.on ? `, ${RV.queue.length} avis à relire, ${RV.flagged.filter(x => x.reports.length).length} avis signalés` : ''}.</p><div class="row-btns"><button type="button" class="btn small${n ? ' primary' : ''}" data-act="view" data-v="mod">Ouvrir la modération</button></div></section>` : '';
+  return mine + rvDataHTML() + mod;
 }
 
 /* ---------- Conditions d'utilisation ---------- */
@@ -511,6 +515,8 @@ function renderTerms(m) {
   ${sec('Publier une recette', `<p>Avec un compte, une création perso peut être proposée à tous (« Publier pour tous »). Elle est signée du nom affiché choisi dans le compte, jamais de l'adresse e-mail. En la proposant, son auteur certifie que la recette et sa photo sont de lui, ou qu'il a le droit de les partager, et que la photo n'est pas générée par, ou en partie par, une IA autre que pour un travail de retouche.</p>
     <p><b>Licence accordée à Zeste.</b> L'auteur garde ses droits et peut publier sa recette ailleurs. Il accorde à Zeste une licence gratuite, non exclusive et sans limite de durée pour reproduire et afficher la recette et sa photo dans l'appli et sur le site de Zeste Cocktail (catalogue, page de la recette, fiches de partage), et pour les adapter à l'affichage (recadrage, réduction de la photo). En dehors de l'accord facultatif ci-dessous, cette licence ne permet pas à d'autres de les réutiliser hors de Zeste.</p>
     <p><b>Accord facultatif pour les bars.</b> La case n'est jamais cochée d'avance et la publication n'en dépend pas. Cochée, elle permet à Zeste de proposer la recette à des bars, qui peuvent la servir et l'afficher à leur carte en citant le nom affiché de l'auteur et Zeste Cocktail. La photo n'est pas comprise. Aucune rémunération. L'accord se retire à tout moment depuis la fiche : Zeste ne propose alors plus la recette et demande aux bars qui l'avaient à leur carte de la retirer. Il prend fin avec la suppression du compte.</p>`)}
+  ${sec('Publier un avis', `<p>Avec un compte, chacun peut publier un avis et sa note sur une recette (« Mon avis », réglé sur « Tous »), signés du nom affiché. Un avis par compte et par recette, de 10 à 600 caractères, sans lien. Il raconte une expérience réelle de la recette. Personne n'est payé ni récompensé pour un avis, et l'auteur d'une recette n'en publie pas sur la sienne.</p>
+    <p>Son auteur autorise Zeste à l'afficher dans l'appli et sur son site tant qu'il ne le retire pas. Il le retire quand il veut, sans motif. Les avis s'affichent du plus récent au plus ancien.</p>`)}
   ${sec('Ce qui n\'est pas accepté', `<ul class="plain">
     <li>Une photo ou un texte dont l'auteur n'a pas les droits.</li>
     <li>Une photo générée par, ou en partie par, une IA.</li>
@@ -518,13 +524,16 @@ function renderTerms(m) {
     <li>Des données personnelles d'autrui (nom, adresse, photo d'une personne sans son accord).</li>
     <li>Une recette dangereuse, ou qui pousse à boire vite ou beaucoup.</li>
     <li>Un nom affiché qui se fait passer pour quelqu'un d'autre, ou utilise un mot réservé (Zeste, admin, modérateur…).</li>
-    <li>La publicité et la copie d'un classique déjà au catalogue.</li></ul>`)}
-  ${sec('Modération', `<p>Chaque recette est relue par la modération de Zeste avant d'être visible de tous. Elle peut être validée, renvoyée pour correction, ou refusée avec un motif ; l'auteur voit la décision dans l'appli. Une photo peut être refusée si elle ne va pas avec le style des photos de Zeste, même si elle respecte les autres règles : la recette peut être proposée de nouveau sans photo, ou avec une autre. Une modification repasse par la modération, la version publiée restant en ligne en attendant. Un nom affiché contraire à ces règles peut être remis à zéro.</p>`)}
-  ${sec('Signaler', `<p>Chacun peut signaler une recette publiée (bouton « Signaler » sur sa fiche, avec un compte) ou écrire à <a href="mailto:${ZESTE_CONTACT}">${ZESTE_CONTACT}</a>. Après plusieurs signalements de comptes différents, la recette est masquée en attendant la décision de la modération, qui peut la réafficher ou la retirer.</p>`)}
+    <li>La publicité et la copie d'un classique déjà au catalogue.</li>
+    <li>Un faux avis, ou un avis hors sujet.</li></ul>`)}
+  ${sec('Modération', `<p>Chaque recette est relue par la modération de Zeste avant d'être visible de tous. Elle peut être validée, renvoyée pour correction, ou refusée avec un motif ; l'auteur voit la décision dans l'appli. Une photo peut être refusée si elle ne va pas avec le style des photos de Zeste, même si elle respecte les autres règles : la recette peut être proposée de nouveau sans photo, ou avec une autre. Une modification repasse par la modération, la version publiée restant en ligne en attendant. Un nom affiché contraire à ces règles peut être remis à zéro.</p>
+    <p>Chaque avis est aussi relu avant d'être visible : il est publié tel quel, ou refusé avec un motif. Une mauvaise note n'est jamais un motif de refus.</p>
+    <p>En cas de manquement grave ou répété, un admin de Zeste peut supprimer un compte. Ses avis sont alors effacés, et le motif est envoyé par e-mail. Une décision de la modération se conteste en écrivant à <a href="mailto:${ZESTE_CONTACT}">${ZESTE_CONTACT}</a>.</p>`)}
+  ${sec('Signaler', `<p>Chacun peut signaler une recette ou un avis publiés (bouton « Signaler », avec un compte) ou écrire à <a href="mailto:${ZESTE_CONTACT}">${ZESTE_CONTACT}</a>. Après plusieurs signalements de comptes différents, le contenu est masqué en attendant la décision de la modération, qui peut le réafficher ou le retirer.</p>`)}
   ${sec('Retrait', `<p>Une recette publiée ne se retire pas librement : son auteur en demande le retrait depuis sa fiche, avec un motif, et la modération répond. Le retrait est toujours accepté si la recette enfreint les droits de quelqu'un, ou pour un motif personnel sérieux (harcèlement, données personnelles). Ceux qui avaient gardé la recette dans une liste en gardent une copie sur leur appareil.</p>
-    <p>À la suppression du compte, les recettes publiées restent dans le catalogue, sans le nom de leur auteur : « Création d'un ancien membre ».</p>`)}
+    <p>À la suppression du compte, les recettes publiées restent dans le catalogue, sans le nom de leur auteur : « Création d'un ancien membre ». Les avis restent aussi, signés « Ancien membre », sauf si la personne choisit de les effacer.</p>`)}
   ${sec('Responsabilité', `<p>Les recettes, degrés estimés, durées de conservation et quantités de la soirée sont donnés à titre indicatif. Zeste fait de son mieux pour qu'ils soient justes, sans pouvoir le garantir ; une erreur se signale à <a href="mailto:${ZESTE_CONTACT}">${ZESTE_CONTACT}</a>. Les recettes publiées par les membres restent sous la responsabilité de leur auteur.</p>`)}
-  ${sec('Évolution et droit applicable', `<p>Ces conditions peuvent évoluer ; la version en vigueur est toujours ici. Elles relèvent du droit français.</p><p class="hint">Version du 29 décembre 2026.</p>`)}
+  ${sec('Évolution et droit applicable', `<p>Ces conditions peuvent évoluer ; la version en vigueur est toujours ici. Elles relèvent du droit français.</p><p class="hint">Version du 2 janvier 2027.</p>`)}
   <section class="panel"><div class="row-btns"><button class="btn small" data-act="view" data-v="data">← Données</button><button class="btn small" data-act="view" data-v="privacy">Confidentialité</button></div></section>
   </div>`;
 }

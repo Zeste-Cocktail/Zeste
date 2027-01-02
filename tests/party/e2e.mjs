@@ -307,6 +307,7 @@ ok(await host2.evaluate(() => PT.host.code) === H.code, 'second appareil de l\'h
 await g1.evaluate(() => { closeSheetRaw(); partySetLens(false); });
 const g1After = await realState(g1);
 const strip = s => { const d = JSON.parse(s); delete d.views; delete d.catStamp; return JSON.stringify(d); }; // vues et version du catalogue reçu : pas des données de l'invité
+if (strip(g1Before) !== strip(g1After)) { const A = JSON.parse(strip(g1Before)), B = JSON.parse(strip(g1After)); for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) console.log('  différence :', k, JSON.stringify(A[k]), '/', JSON.stringify(B[k])); }
 ok(strip(g1Before) === strip(g1After), 'données de l\'invité inchangées par la party');
 if (strip(g1Before) !== strip(g1After)) { const [a, b] = [g1Before, g1After].map(x => JSON.parse(x)); console.log('   clés différentes :', [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map(k => `${k} : ${JSON.stringify(a[k])?.slice(0, 200)} → ${JSON.stringify(b[k])?.slice(0, 200)}`)); }
 ok(!g1After.includes('h:'), 'aucun identifiant de l\'hôte dans les données de l\'invité');

@@ -84,6 +84,24 @@ const ouverte = p => p.waitForFunction(() => typeof sheetState !== 'undefined' &
   ok(!err.length, 'aucune erreur : ' + err.join(' ; ')); await c.close();
 }
 
+// ---------- Avis publics, lus dans la base à l'ouverture ----------
+{
+  const avis = async (rows, total) => {
+    const c = await ctx(), p = await c.newPage(), err = []; let url = ''; p.on('pageerror', e => err.push(e.message));
+    await p.route('https://*.supabase.co/**', r => { url = r.request().url(); return rows ? r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', 'content-range': `0-${rows.length - 1}/${total}`, 'content-type': 'application/json' }, body: JSON.stringify(rows) }) : r.abort(); });
+    await p.goto(S + 'recette/bramble/'); await wait(250);
+    const o = await p.evaluate(() => { const s = document.querySelector('#avis'); return { vu: s.offsetHeight > 0, t: s.textContent.replace(/\s+/g, ' '), n: s.querySelectorAll('article').length, html: s.querySelectorAll('img, article b b').length, large: document.documentElement.scrollWidth > innerWidth }; });
+    if (rows && rows.length && process.env.OUT) await p.locator('#avis').screenshot({ path: path.join(process.env.OUT, 'page-avis.png') });
+    await c.close(); return { ...o, url, err };
+  };
+  const a = (body, stars, n) => ({ author_name: n, stars, body, published_at: '2027-01-02T10:00:00Z' });
+  let o = await avis([a('Très frais, la mûre change tout.', 4.5, 'Camille'), a('<img src=x onerror=alert(1)> ' + 'x'.repeat(200), 3, 'Ancien membre')], 8);
+  ok(o.vu && o.n === 2 && /Camille 4,5 ★ 2 janvier 2027/.test(o.t) && /Lire les 8 avis dans l'appli/.test(o.t) && /recipe_id=eq\.bramble/.test(o.url), `avis de la page (${o.t.slice(0, 120)})`);
+  ok(!o.html && !o.large && !o.err.length, 'texte d\'un avis sans effet sur la page, sans débordement');
+  o = await avis([a('Très frais, la mûre change tout.', 5, 'Camille')], 1); ok(/Signaler un avis/.test(o.t), 'un seul avis : signaler');
+  o = await avis([], 0); ok(!o.vu && !o.err.length, 'aucun avis : rien sur la page'); o = await avis(null); ok(!o.vu && !o.err.length, 'base injoignable : rien sur la page');
+}
+
 // ---------- Recettes sans page, adresses inconnues ----------
 {
   const c = await ctx(), p = await c.newPage();

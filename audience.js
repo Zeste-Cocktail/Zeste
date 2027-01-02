@@ -8,7 +8,7 @@
    y est connecté, la clé prend la valeur « equipe » et reste après la déconnexion. Hors ligne ou avec un bloqueur, window.umami manque et rien ne se passe. */
 const AUD_OFF = 'umami.disabled';
 const AUD_VIEWS = { home: 'accueil', catalogue: 'catalogue', bar: 'bar', lists: 'listes', shop: 'courses', data: 'donnees', about: 'mentions-legales', privacy: 'confidentialite', terms: 'conditions', mod: 'moderation' };
-const AUD_SHEETS = { detail: 'recette', form: 'edition-recette', ing: 'ingredient', prep: 'preparation-maison', pform: 'edition-preparation', coll: 'collection', colled: 'edition-collection', party: 'party', make: 'mode-preparation', pmake: 'mode-preparation' };
+const AUD_SHEETS = { detail: 'recette', form: 'edition-recette', ing: 'ingredient', prep: 'preparation-maison', pform: 'edition-preparation', coll: 'collection', avis: 'avis', colled: 'edition-collection', party: 'party', make: 'mode-preparation', pmake: 'mode-preparation' };
 const AUD = { last: '', ref: '' };
 const AUD_TEAM = 'equipe';
 // Site d'où vient la visite : son origine seulement, jamais le chemin (un lien peut porter un code).

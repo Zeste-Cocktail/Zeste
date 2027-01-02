@@ -22,6 +22,14 @@ const pgLive = id => `
 <script>fetch('${SB.url}/rest/v1/community_recipes?select=author_name&hidden=is.false&id=eq.${id}',{headers:{apikey:'${SB.key}'}}).then(function(r){return r.ok?r.json():null}).then(function(l){if(!Array.isArray(l))return;function go(){if(l.length){var n=l[0].author_name;document.querySelectorAll('.qui').forEach(function(e){if(e.dataset.n!==(n||''))e.textContent=n?e.dataset.p+n:e.dataset.s});return}
 var m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.appendChild(m);document.title='Recette retirée | Zeste Cocktail';document.querySelectorAll('script[type="application/ld+json"]').forEach(function(e){e.remove()});document.querySelector('main').innerHTML='<h1>Recette retirée</h1><p>Cette création n\\'est plus publiée. <a href="/recettes/">Toutes les recettes</a></p>'}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}).catch(function(){})</script>`;
+/* Avis publics : lus dans la base à l'ouverture de la page (un avis retiré disparaît donc tout de suite), les 5 plus récents, écrits avec
+   textContent. Sans avis ou sans réponse, la section reste cachée. Le lien ouvre la fiche, où se trouvent les autres et « Signaler ». */
+const pgAvis = id => `
+<section id="avis" hidden><h2>Avis</h2><div class="rvs"></div><p class="rv-foot"><a href="/#/recette/${id}"></a> <span>Avis relus avant publication, du plus récent au plus ancien. Aucun n'est payé ni récompensé.</span></p></section>`;
+const pgAvisLu = id => `<script>fetch('${SB.url}/rest/v1/reviews?select=author_name,stars,body,published_at&hidden=is.false&recipe_id=eq.${id}&order=published_at.desc,id.desc&limit=5',{headers:{apikey:'${SB.key}',Prefer:'count=exact'}}).then(function(r){if(!r.ok)return;var n=+(r.headers.get('content-range')||'').split('/')[1]||0;return r.json().then(function(l){if(!Array.isArray(l)||!l.length)return;
+var s=document.getElementById('avis'),b=s.querySelector('.rvs');function e(t,x,c){var k=document.createElement(t);k.textContent=x;if(c)k.className=c;return k}
+l.forEach(function(v){var a=document.createElement('article'),d=e('p','','by'),f=String(v.stars).replace('.',',');a.append(e('p',v.body));d.append(e('b',v.author_name),' ');var t=e('span',f+'\\u00a0★','st');t.setAttribute('aria-label',f+' sur 5');d.append(t,' ',e('span',new Date(v.published_at).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})));a.append(d);b.append(a)});
+s.querySelector('a').textContent=n>l.length?'Lire les '+n+' avis dans l\\'appli':'Signaler un avis dans l\\'appli';s.hidden=false})}).catch(function(){})</script>`;
 const pgWho = (r, avant, sans) => `<span class="qui" data-n="${esc(r.author)}" data-p="${esc(avant)}" data-s="${esc(sans)}">${T(r.author ? avant + r.author : sans)}</span>`;
 
 /* Alcools de base, dans l'ordre de la liste. Une recette va dans le premier rayon qui correspond à ce qui apporte l'alcool. */
@@ -43,7 +51,7 @@ function pgRayon(r) {
   return best || 'Liqueurs et autres alcools';
 }
 
-function pgPage({ path, title, desc, img, body, ld, app, color, type, cm }) {
+function pgPage({ path, title, desc, img, body, ld, app, color, type, cm, fin }) {
   const url = PG_SITE + path;
   return `<!doctype html>
 <html lang="fr">
@@ -86,7 +94,7 @@ ${ld.map(pgLD).join('\n')}
 ${body}
 <aside class="app"><h2>${T(app.h)}</h2><p>${T(app.p)}</p><p class="acts"><a class="btn primary" href="${app.href}">${app.b}</a></p></aside>
 </main>
-<footer class="w"><p>${pgLegal}</p><p>Zeste Cocktail s'adresse aux personnes majeures. <a href="/">Ouvrir l'appli</a> · <a href="/recettes/">Toutes les recettes</a> · <a href="mailto:${ZESTE_CONTACT}">Contact</a></p><p>Mentions légales et confidentialité${NBSP}: dans l'appli, page Données. Aucun cookie, et une mesure d'audience anonyme qui se refuse au même endroit.</p></footer>
+<footer class="w"><p>${pgLegal}</p><p>Zeste Cocktail s'adresse aux personnes majeures. <a href="/">Ouvrir l'appli</a> · <a href="/recettes/">Toutes les recettes</a> · <a href="mailto:${ZESTE_CONTACT}">Contact</a></p><p>Mentions légales et confidentialité${NBSP}: dans l'appli, page Données. Aucun cookie, et une mesure d'audience anonyme qui se refuse au même endroit.</p></footer>${fin ? '\n' + fin : ''}
 </body>
 </html>
 `;
@@ -132,10 +140,10 @@ function pgRecipe(r) {
 <div class="suite">${r.steps.length ? `<section><h2>Préparation</h2><ol class="steps">${r.steps.map(s => `<li><span>${T(s)}</span></li>`).join('')}</ol></section>` : ''}
 ${notes.length ? `<section><h2>Notes</h2><ul class="notes">${notes.map(x => `<li>${T(x)}</li>`).join('')}</ul></section>` : ''}
 ${taste.length ? `<section><h2>Profil de goût</h2><dl class="taste">${taste.map(([k, l]) => `<div><dt>${esc(l)}</dt><dd><span class="pips" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i${n <= r.flavor[k] ? ' class="on"' : ''}></i>`).join('')}</span><span>${esc(r.flavor[k])} sur 5</span></dd></div>`).join('')}</dl></section>` : ''}</div>
-</article>
+</article>${pgAvis(r.id)}
 ${pgLinks('Variantes', 'variantes', vars)}
 ${pgLinks('Dans le même esprit', 'proches', near)}`;
-  return pgPage({ path: pgPath(r), title, desc, img, body, ld, color: r.color, cm: r.community ? r.id : '', app: {
+  return pgPage({ path: pgPath(r), title, desc, img, body, ld, color: r.color, cm: r.community ? r.id : '', fin: pgAvisLu(r.id), app: {
     h: 'Et avec ce que contient déjà le bar ?', p: "L'appli Zeste indique les cocktails réalisables avec les bouteilles présentes, ceux auxquels il ne manque qu'un ingrédient, et prépare la liste de courses. Gratuite, sans publicité et sans inscription.",
     href: `/#/recette/${r.id}`, b: 'Ouvrir cette recette dans Zeste' } });
 }

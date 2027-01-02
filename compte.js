@@ -317,7 +317,7 @@ async function accFetch(path, o) {
   return res;
 }
 async function accLogout() {
-  const s = ACC.s; clearTimeout(ACC.timer); ACC.mode = 'login'; ACC.del = null; ADMIN.ok = false;
+  const s = ACC.s; clearTimeout(ACC.timer); ACC.mode = 'login'; ACC.del = null; ACC.delRv = false; ADMIN.ok = false;
   await accSetSession(null);
   // scope=local : seule la session de cet appareil est fermée (par défaut, Supabase ferme celles de tous les appareils).
   if (s) authPost('logout?scope=local', {}, s.access_token).catch(() => { });
@@ -352,6 +352,7 @@ async function accDelete(code) {
       return x;
     };
     const photos = await accKeepPhotos(s.uid);
+    if (ACC.delRv) await call('rest/v1/rpc/review_withdraw', { method: 'POST', body: '{}' }); // avis publiés, effacés à sa demande (avis.js)
     for (let i = 0; ; i++) {
       const r = await call('rest/v1/rpc/delete_my_account', { method: 'POST', body: '{}' });
       if (r && r.st === 'ok') break;
@@ -383,7 +384,7 @@ async function accKeepPhotos(uid) {
   return out;
 }
 async function accGone(photos) {
-  clearTimeout(ACC.timer); ACC.mode = 'login'; ACC.del = null; ACC.email = ''; ACC.err = ''; ADMIN.ok = false;
+  clearTimeout(ACC.timer); ACC.mode = 'login'; ACC.del = null; ACC.delRv = false; ACC.email = ''; ACC.err = ''; ADMIN.ok = false;
   await accSetSession(null);
   let n = 0;
   for (const r of realS().recipes) if (typeof r.photo === 'string' && photos.has(r.photo)) { r.photo = photos.get(r.photo); n++; }
@@ -489,6 +490,8 @@ function accPanel() {
     <p>Connecté : <b>${esc(ACC.s.email)}</b></p>
     <h3 class="acc-del-h">Supprimer le compte</h3>
     ${ACC.del === 'ask' ? `<p>La suppression efface définitivement tout ce qui est enregistré en ligne avec ce compte : bar, listes, notes, créations et leurs photos, courses, réglages de partage et party en cours.</p>
+    ${RV.mine && RV.mine.live.length ? `<p>Les avis publiés pour tous restent, signés « Ancien membre ». Une fois le compte supprimé, leur retrait se demande par e-mail.</p>
+    <label class="chk-line cm-ok" for="acc-del-rv"><input type="checkbox" id="acc-del-rv" data-act="acc-del-rv"${ACC.delRv ? ' checked' : ''}> <span>Effacer aussi ${RV.mine.live.length > 1 ? `mes ${RV.mine.live.length} avis publiés` : 'mon avis publié'}</span></label>` : ''}
     <p class="hint">Les données restent sur cet appareil, utilisables sans compte (photos des créations comprises). Les autres appareils connectés au compte gardent aussi leurs données, sauf les photos des créations, et ne se synchronisent plus.</p>
     <p class="hint">Pour confirmer, un code est envoyé par e-mail à <b>${esc(ACC.s.email)}</b>.</p>${err}
     <div class="row-btns"><button type="button" class="btn small danger" data-act="acc-del-send">Recevoir un code</button><button type="button" class="btn small" data-act="acc-del-cancel">Annuler</button></div>`
@@ -625,7 +628,8 @@ async function accAction(a, b) {
     case 'acc-change': ACC.codeSent = false; try { await idbSet('accountPending', null); } catch (e) { } accRefreshPanel(); return true;
     case 'acc-sync': accSync().then(() => { if (ACC.err) toast('Synchronisation impossible (' + ACC.err + ')'); else toast('Synchronisé'); }); accRefreshPanel(); return true;
     case 'acc-del': if (!ACC.s) return true; ACC.del = 'ask'; accRefreshPanel(); return true;
-    case 'acc-del-cancel': ACC.del = null; accRefreshPanel(); return true;
+    case 'acc-del-rv': ACC.delRv = b.checked; return true; // gardé : le panneau peut être réaffiché avant l'envoi du code
+    case 'acc-del-cancel': ACC.del = null; ACC.delRv = false; accRefreshPanel(); return true;
     case 'acc-del-send':
       if (!ACC.s) return true;
       b.disabled = true;

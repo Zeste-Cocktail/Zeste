@@ -1,4 +1,4 @@
-# Publications pour tous, notes moyennes et tendances
+# Publications pour tous, avis, notes moyennes et tendances
 
 ## Publications pour tous
 
@@ -50,6 +50,30 @@
 - Nommer un modérateur (SQL Editor) : `insert into public.moderators (user_id) select id from auth.users where email = '…';`
 - Ménage (pg_cron, chaque nuit à 4 h 23 UTC) : signalements et demandes traitées de plus d'un an.
 - Tests : `tests/party/communaute.test.mjs` (base, lancé par `run.sh`) et `tests/party/communaute.e2e.mjs` (appli en situation, lancé par `e2e.sh`).
+
+## Avis publics
+
+- Base (`supabase/avis.sql`) et appli (`avis.js`). Un avis (texte, étoiles, nom affiché) n'est visible qu'après relecture par un modérateur
+  ou l'admin. Un avis par compte et par recette, 10 à 600 caractères, sans lien ; l'auteur d'une création publiée n'en donne pas sur la sienne.
+- « Mon avis » a trois réglages. Privé. Amis : vu par les invités d'une party (`S.notes[id].pub`, l'ancien « Public »). Tous : un récapitulatif
+  montre ce qui part, puis l'avis est envoyé (`all: true` sur l'appareil, état lu par `reviews_mine()`). Un ancien avis « Public » n'est
+  jamais envoyé sans cette étape. « Tous » n'existe ni pour une création perso, ni pour une « ma version », ni pendant une party.
+- Lecture sobre : la vue `review_counts` (nombre d'avis par recette) est relue avec le catalogue et gardée dans IndexedDB (clé `avis`). La fiche
+  ne demande les deux plus récents que si la recette a des avis, et les garde 10 minutes. La liste complète (fenêtre `avis`) se charge par 30.
+  Si la vue n'existe pas (`avis.sql` pas encore lancé), rien ne s'affiche et « Tous » n'est pas proposé.
+- Fonctions, toutes avec un compte : `review_submit`, `review_withdraw` (immédiat, sans modération ; sans recette : tous ses avis),
+  `review_report` (masqué au 3ᵉ signalement), `reviews_mine` ; pour la modération `reviews_mod`, `review_decide`, `review_moderate`.
+  Un refus ou un retrait a toujours un motif, lu par l'auteur sur la fiche.
+- `reviews` est lisible par tous sauf les masqués, mais pas la colonne `author` : l'API ne dit pas quel compte a écrit un avis.
+  Les demandes et les signalements ne se lisent que par les fonctions.
+- Nom : il suit le nom affiché ; « Membre » s'il est remis à zéro, « Ancien membre » quand le compte est supprimé par son auteur ou pour
+  inactivité. À la suppression, l'appli propose d'effacer aussi ses avis.
+- Suppression d'un compte par un admin (jamais par un modérateur) : bouton sur les cartes de la modération, avec un motif envoyé par e-mail
+  (`admin_delete_account`, clé `zeste_brevo` du Vault). Les avis du compte sont effacés ; ses recettes publiées restent sans nom, ou partent si la
+  case est cochée. L'admin n'a accès au dossier de photos du compte que le temps de la suppression (`removal_open`).
+- Pages du site : les 5 avis les plus récents sont lus dans la base à l'ouverture (`pgAvis`), donc jamais dans les données pour Google.
+- Ménage (pg_cron, 4 h 33 UTC) : signalements, demandes traitées et trace des comptes supprimés de plus d'un an.
+- Tests : `tests/party/avis.test.mjs` (base), `tests/party/avis.e2e.mjs` (appli), `tests/nouveautes/pages-recettes.mjs` (pages).
 
 ## Notes moyennes et tendances
 
