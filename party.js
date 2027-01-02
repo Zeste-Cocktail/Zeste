@@ -580,7 +580,7 @@ function renderPourPick() {
 }
 
 /* ---------- écran de la party (feuille) ---------- */
-const P_PART_LBL = { bar: 'le bar', preps: 'les préparations maison', recipes: 'les créations et les versions', lists: 'des listes', ratings: 'les étoiles', notes: 'les avis publics', glasses: 'la verrerie', meta: 'la carte de la soirée' };
+const P_PART_LBL = { bar: 'le bar', preps: 'les préparations maison', recipes: 'les créations et les versions', lists: 'des listes', ratings: 'les étoiles', notes: 'les avis', glasses: 'la verrerie', meta: 'la carte de la soirée' };
 const pShared = keys => { const l = pArr(keys).filter(k => P_PART_LBL[k]).map(k => P_PART_LBL[k]); return l.length ? l.join(', ').replace(/, ([^,]*)$/, ' et $1') : ''; };
 function openParty(keep) {
   const sh = $('#sheet'), y = keep ? sh.scrollTop : 0;
@@ -669,7 +669,7 @@ function formHTML(edit) {
       ${ck('pf-recipes', pv.recipes, 'Les créations et les versions', nOwn ? `${nOwn} ${plural(nOwn, 'recette')}, avec leur photo.` : 'Aucune pour le moment.')}
       ${ck('pf-glasses', pv.glasses, 'Ma verrerie', 'Les recettes s\'ajustent aux verres de l\'hôte.')}
       ${ck('pf-ratings', pv.ratings, 'Les étoiles')}
-      ${ck('pf-notes', pv.notes === 'public', 'Les avis publics', `${nPub} ${plural(nPub, 'avis')}. Les avis privés ne quittent jamais le compte.`)}
+      ${ck('pf-notes', pv.notes === 'public', 'Les avis', `${nPub} avis ${plural(nPub, 'réglé')} sur « Amis » ou « Tous ». Les avis privés ne quittent jamais le compte.`)}
       ${lists.length ? `<h3 class="lbl">Listes</h3><div class="chk-grid">${lists.map(l => `<label class="chk"><input type="checkbox" data-plist="${esc(l.id)}"${pv.lists === true || pArr(pv.lists).includes(l.id) ? ' checked' : ''}><span>${esc(l.name)}<small>${l.items.length} ${plural(l.items.length, 'recette')}</small></span></label>`).join('')}</div>
       <label class="field" for="pf-menu"><span>Carte de la soirée</span><select id="pf-menu">${opts(menuOpts, pv.menu || '')}</select></label><p class="hint">Une liste mise en avant en haut de l'écran des invités.</p>` : ''}
       <p class="hint">Jamais partagés : l'e-mail, les avis privés, la liste de courses, les notes des recettes non partagées.</p></section>

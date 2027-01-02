@@ -1,7 +1,7 @@
 /* Zeste : logique de l'application. Les données de départ sont dans data.js. */
 'use strict';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const KEY = 'zeste-v1';
 const UNITS = [['ml', 'mL'], ['cl', 'cL'], ['oz', 'oz (→ mL)'], ['cup', 'cup (→ mL)'], 'g', ['', 'sans unité'], 'trait', 'goutte', 'c. de bar', 'c. à café', 'c. à soupe', 'pièce', 'feuille', 'brin', 'quartier', 'tranche', ['zeste', 'Zeste'], 'pincée', 'à compléter'];
 const UNIT_LBL = { ml: 'mL', cl: 'cL', oz: 'oz', zeste: 'Zeste' }; // unités affichées (SI : litre en L majuscule ; Zeste avec la majuscule de l'appli)
@@ -360,7 +360,7 @@ function applyCatalog(c) {
 /* Au démarrage, avant de charger les données de l'appareil : dernier catalogue reçu. */
 async function loadCachedCatalog() {
   try { IDB.db = IDB.db || await idbOpen(); const c = await idbGet('catalog'); if (validCatalog(c)) applyCatalog(c); } catch (e) { }
-  await cmLoadCached(); await trLoadCached();
+  await cmLoadCached(); await trLoadCached(); await rvLoadCached();
 }
 /* En arrière-plan : si le catalogue en ligne a changé, il est téléchargé, gardé et appliqué
    (les recettes modifiées par l'utilisateur et ses créations ne sont pas touchées, comme pour une nouvelle version de data.js). */
@@ -371,8 +371,9 @@ function refreshCatalog(manual) {
     try {
       if (!navigator.onLine) throw new Error('offline');
       // Recettes publiées par les membres (communaute.js) : vérifiées en même temps, même si le catalogue ne répond pas.
+      // Nombre d'avis par recette (avis.js) : la fiche ouverte se met à jour toute seule.
       // Tendances (tendances.js) : de simples totaux, qui ne demandent qu'un nouvel affichage de l'accueil.
-      const [stamp, cm, tr] = await Promise.all([remoteStamp().catch(() => null), cmRefresh().catch(() => false), trRefresh().catch(() => false)]);
+      const [stamp, cm, tr] = await Promise.all([remoteStamp().catch(() => null), cmRefresh().catch(() => false), trRefresh().catch(() => false), rvRefresh().catch(() => { })]);
       catCheckedAt = Date.now();
       if (stamp === null) failed = true;
       else if (stamp !== CAT_STAMP) {
@@ -584,8 +585,9 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); }); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => { }); });
   }).catch(() => { });
-  let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) return; reloading = true; flushSave().finally(() => location.reload()); });
+  // Première visite : le service worker prend la page en main sans rien changer à ce qu'elle a chargé, donc sans la recharger.
+  let first = !navigator.serviceWorker.controller, reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (first) { first = false; return; } if (reloading) return; reloading = true; flushSave().finally(() => location.reload()); });
 }
 /* Panneau Appli de Données : comment installer sur cet appareil (accueil.js). */
 function installBlock() { return installHow().html; }
@@ -818,7 +820,10 @@ function toast(msg, act) {
   if (act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-b'; b.textContent = act.label; b.onclick = () => { clearTimeout(toastT); t.hidden = true; act.fn(); }; t.append(' ', b); }
   t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, act ? 6000 : 2600);
 }
-function noteHint(n) { const d = n && n.at && n.text ? ' · Modifié le ' + new Date(n.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; return (n && n.pub ? "Public : visible par les invités d'une Zeste party, et plus tard par la communauté." : 'Privé : visible seulement depuis ce compte, jamais partagé.') + d; }
+/* Ligne sous « Mon avis ». Pour un avis proposé à tous, rvMineHTML (avis.js) dit l'état juste en dessous : ne reste ici que la date. */
+function noteHint(n, r) { const d = n && n.at && n.text ? ' · Modifié le ' + new Date(n.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; if (r && UI.rvPub === r.id) return '';
+  if (r && rvAll(r)) return d.slice(3);
+  return (n && n.pub ? "Amis : visible par les invités d'une Zeste party." : 'Privé : visible seulement depuis ce compte, jamais partagé.') + d; }
 function autosize(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
 function flushNote() { if (noteT) { clearTimeout(noteT); noteT = null; save(); } }
 function lockScroll() { document.body.classList.add('locked'); }
@@ -1641,11 +1646,14 @@ function renderPrivacy(m) {
   ${sec('', 'Avec un compte', `<p>L'adresse e-mail sert à la connexion, à la confirmation de l'adresse, au mot de passe oublié, au code de suppression du compte et à l'avertissement avant l'effacement d'un compte inutilisé ; ces e-mails partent par Brevo. Le mot de passe n'est jamais enregistré en clair.</p>
     <p>Les données perso (bar, listes, étoiles, avis, créations, préparations maison, collections, liste de courses, réglages, verrerie, carnet) sont enregistrées dans la base de Zeste, lisibles par le compte seul. Les photos des créations sont rangées à une adresse longue et non publiée, que connaissent seulement ceux à qui la recette est montrée (invités d'une party compris).</p>
     <p>Le compte se supprime depuis Données › Compte › Supprimer le compte, après confirmation par un code envoyé par e-mail : tout ce qui est enregistré en ligne est alors effacé (données, photos, party en cours). Les données de l'appareil restent, sans compte.</p>`)}
-  ${sec('', 'Zeste party', `<p>L'hôte choisit ce que voient ses invités : bar, créations, listes, étoiles, avis publics. Les avis privés, la liste de courses et l'adresse e-mail ne sont jamais partagés. Les invités n'ont pas besoin de compte : seuls leur prénom et leurs envies sont envoyés à l'hôte. Un code de party erroné garde l'adresse IP une heure, pour limiter les essais. Tout le journal de la party est effacé du serveur 48 h après la fin, ou tout de suite à la demande de l'hôte.</p>
+  ${sec('', 'Zeste party', `<p>L'hôte choisit ce que voient ses invités : bar, créations, listes, étoiles, avis réglés sur « Amis » ou « Tous ». Les avis privés, la liste de courses et l'adresse e-mail ne sont jamais partagés. Les invités n'ont pas besoin de compte : seuls leur prénom et leurs envies sont envoyés à l'hôte. Un code de party erroné garde l'adresse IP une heure, pour limiter les essais. Tout le journal de la party est effacé du serveur 48 h après la fin, ou tout de suite à la demande de l'hôte.</p>
     <p>La fiche de la soirée est calculée sur l'appareil de l'hôte et n'est envoyée nulle part par Zeste : l'hôte la partage lui-même s'il le souhaite. Elle est sans prénoms par défaut.</p>`)}
   ${sec('publications', 'Publications pour tous', `<p>Une création proposée à tous est signée du nom affiché choisi dans le compte (jamais de l'adresse e-mail) ; une fois validée par la modération, la recette, sa photo et ce nom sont visibles par tous les utilisateurs de Zeste, même sans compte, et sur une page du site que les moteurs de recherche peuvent montrer. Retirée ou signée d'un autre nom, la recette change tout de suite dans l'appli et sur sa page, refaite chaque nuit ; un moteur de recherche peut garder l'ancienne version quelques jours. La modération voit les demandes (avec la date de la certification et le motif d'un retrait) et les signalements, sans connaître l'adresse e-mail de personne. L'auteur d'une recette ne sait pas qui l'a signalée.</p>
     <p>L'accord facultatif pour que des bars servent une recette (oui ou non, et sa date) est enregistré avec elle. Seuls la recette et le nom affiché sont proposés aux bars. Il se retire à tout moment depuis la fiche, et tombe avec le compte.</p>
     <p>À la suppression du compte, les recettes publiées restent dans le catalogue, sans le nom : « Création d'un ancien membre ». Les demandes en attente partent avec le compte. Détails dans les <button class="linkish" data-act="view" data-v="terms">Conditions d'utilisation</button>.</p>`)}
+  ${sec('avis', 'Avis publics', `<p>Un avis réglé sur « Tous » est envoyé à la modération avec les étoiles et le nom affiché choisi dans le compte (jamais l'adresse e-mail). Une fois relu, il est visible par tous, même sans compte, dans l'appli et sur la page de la recette, que les moteurs de recherche peuvent montrer. Un avis « Privé » ou « Amis » n'est jamais publié.</p>
+    <p>L'auteur retire son avis à tout moment depuis la fiche, et il disparaît tout de suite. La modération voit les avis proposés et les signalements, sans connaître l'adresse e-mail de personne. L'auteur d'un avis ne sait pas qui l'a signalé.</p>
+    <p>Quand une personne supprime son compte, ses avis restent sans son nom, signés « Ancien membre », sauf si elle choisit de les effacer aussi. Après coup, leur retrait se demande à <a href="mailto:${ZESTE_CONTACT}">${ZESTE_CONTACT}</a>. Quand un compte est supprimé pour non-respect des Conditions d'utilisation, ses avis sont effacés et le motif lui est envoyé par e-mail.</p>`)}
   ${sec('tendances', 'Notes moyennes et tendances', `<p>La note moyenne affichée sur une recette, dans l'appli et sur sa page du site, et les rangées « Les plus aimés » et « Préparés en ce moment » de l'accueil sont calculées une fois par nuit, dans la base, à partir des étoiles et du carnet des comptes : seules les recettes du catalogue comptent (jamais les créations perso), et une recette n'apparaît qu'à partir de 5 comptes. L'auteur d'une recette publiée ne compte pas dans sa note. Seuls des totaux sont publiés (nombre de comptes, moyenne des étoiles) : personne ne voit qui a noté ou préparé quoi. Sans compte, rien n'est compté.</p>
     <p>Chaque compte peut s'y opposer à tout moment, dans Données › Compte : la case « Compter les étoiles et le carnet de ce compte dans les notes moyennes et les tendances » se décoche, et le calcul de la nuit suivante ne le compte plus.</p>`)}
   ${sec('audience', "Mesure d'audience", `<p>Pour savoir combien de personnes utilisent Zeste, combien de temps, quels écrans servent et si l'on y revient, chaque écran ou fenêtre ouvert est compté par Umami, avec des données stockées dans l'Union européenne. Partent seulement : le nom de l'écran (« bar », « recette »… jamais quelle recette, ni le contenu de l'appli, ni un lien de party), la langue, la taille de l'écran, le navigateur, le système, le type d'appareil, le pays (déduit de l'adresse IP), le site d'où vient la visite et si l'appli est installée.</p>
@@ -1654,7 +1662,7 @@ function renderPrivacy(m) {
     <p class="hint">Les appareils de l'équipe (administration, modération) ne sont jamais comptés.</p>
     <div id="aud-panel">${audPanelHTML()}</div>`)}
   ${sec('', 'Pourquoi, et sur quelle base', `<ul class="plain">
-    <li><b>Compte, synchronisation, party, e-mails de sécurité, publications</b> : pour fournir le service demandé (exécution du contrat).</li>
+    <li><b>Compte, synchronisation, party, e-mails de sécurité, recettes et avis publiés</b> : pour fournir le service demandé (exécution du contrat).</li>
     <li><b>Modération et signalements</b> : pour garder un catalogue sûr et répondre aux obligations d'un hébergeur de contenus (intérêt légitime, obligation légale).</li>
     <li><b>Notes moyennes et tendances de l'accueil</b> : pour faire découvrir les recettes appréciées, à partir de totaux anonymes, avec opposition possible à tout moment (intérêt légitime).</li>
     <li><b>Effacement des comptes inutilisés depuis 2 ans</b> : pour ne pas garder de données sans raison (obligation légale de limiter la durée de conservation).</li>
@@ -1726,6 +1734,7 @@ function applyNav(st) {
       render();
       if (sh.type === 'detail') openDetail(sh.id, false, sh.back);
       else if (sh.type === 'coll') openCollection(sh.id);
+      else if (sh.type === 'avis') openReviews(sh.id);
       else if (sh.type === 'form') openForm(sh.id);
       else if (sh.type === 'colled') openCollEditor(sh.id);
       else if (sh.type === 'prep') openPrep(sh.id);
@@ -2105,12 +2114,12 @@ function renderShop(m) {
 function openDetail(id, keep, back) {
   const sh = $('#sheet'), st = keep ? sh.scrollTop : 0, r = S.recipes.find(x => x.id === id);
   if (!r) { closeSheet(); return; }
-  if (!keep) { keepSheetScroll(); UI.newList = null; UI.cmPub = UI.cmReport = UI.cmRemove = null; }
+  if (!keep) { keepSheetScroll(); UI.newList = null; UI.cmPub = UI.cmReport = UI.cmRemove = UI.rvPub = UI.rvOff = null; }
   if (back === undefined && keep && sheetState) back = sheetState.back;
   sheetState = { type: 'detail', id, back: back || null };
   if (!keep) { S.views = S.views || {}; const v = S.views[id] || { n: 0 }; v.n++; v.t = Date.now(); S.views[id] = v; save(); }
   const fit = fitOf(r), rf = fitRecipe(r, fit);
-  const a = analyze(r, ownedSet()), abv = estAbv(rf, null, false, fit.fillMl), rt = S.ratings[r.id] || 0, del = UI.confirm === 'del:' + r.id, nt = S.notes[r.id] || { text: '', pub: false }, pv = nt.pub ? '1' : '0';
+  const a = analyze(r, ownedSet()), abv = estAbv(rf, null, false, fit.fillMl), rt = S.ratings[r.id] || 0, del = UI.confirm === 'del:' + r.id, nt = S.notes[r.id] || { text: '', pub: false };
   const top = !!String(nt.text || '').trim(), gl = garnLabel(r), par = parentOf(r), myv = myVersionOf(r), vars = allVariantsOf(r).filter(v => v !== myv), mine = isMine(r);
   /* Recette de l'hôte d'une Zeste party : lecture seule (ni note, ni liste, ni modification sur l'appareil de l'invité). */
   const ro = !!r.host, where = partyLens() ? 'chez ' + PT.L.host : 'avec le bar';
@@ -2118,9 +2127,9 @@ function openDetail(id, keep, back) {
   const editBtn = ro ? '' : (ADMIN.ok && !r.community) || !isShared(r) ? `<button class="btn small" data-act="edit" data-id="${esc(r.id)}">Modifier</button>`
     : myv ? `<button class="btn small" data-act="open" data-id="${esc(myv.id)}">Ma version</button>`
     : `<button class="btn small" data-act="my-version" data-id="${esc(r.id)}" title="Copie personnelle de la recette, à ajuster ; l'original reste visible">Créer ma version</button>`;
-  const avis = cls => `<section class="sec mynote${top ? ' top' : ''} ${cls}"><div class="shead"><h2>Mon avis</h2><div class="seg mini" role="group" aria-label="Visibilité de l'avis">${[['0', 'Privé'], ['1', 'Public']].map(([v, l]) => `<button data-act="note-vis" data-id="${esc(r.id)}" data-v="${v}" class="${pv === v ? 'on' : ''}" aria-pressed="${pv === v}">${l}</button>`).join('')}</div></div>
+  const avis = cls => `<section class="sec mynote${top ? ' top' : ''} ${cls}"><div class="shead"><h2>Mon avis</h2>${rvSegHTML(r)}</div>
       <label class="sr" for="my-note">Mon avis sur ce cocktail</label><textarea id="my-note" data-id="${esc(r.id)}" rows="${top ? 2 : 4}" placeholder="Ressenti, ajustements, accords…">${esc(nt.text)}</textarea>
-      <p class="hint" id="note-st">${esc(noteHint(S.notes[r.id]))}</p></section>`;
+      <p class="hint" id="note-st">${esc(noteHint(S.notes[r.id], r))}</p><div id="note-pub">${rvMineHTML(r)}</div></section>`;
   const homeTxt = a.home.length ? ` ${a.home.length > 1 ? 'Préparations' : 'Une préparation'} à faire maison : ${a.home.map(prepName).join(', ')}.` : '';
   const availTxt = !a.miss.length ? (a.subs ? `Réalisable ${where}, avec ${a.subs} ${plural(a.subs, 'substitution')}.` : `Réalisable ${where}.`) + homeTxt : `Manquant${partyLens() ? ' ' + where : ''} : ${a.miss.map(ingName).join(', ')}.` + homeTxt;
   const kServ = servK(r);
@@ -2163,13 +2172,14 @@ function openDetail(id, keep, back) {
       ${r.note ? `<section class="sec o10"><h2>Notes de la recette</h2><ul class="notes">${zZ(r.note).split('\n').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
     </div>
     <div class="d-full o11">
+      ${rvHTML(r)}
       ${cmBlockHTML(r)}
       ${vars.length ? `<section class="sec"><div class="shead"><h2>Variantes</h2><span class="count">${vars.length}</span></div><p class="hint">Recettes dérivées de celle-ci : un autre alcool, un ingrédient en moins ou en plus. Utile pour trouver une alternative.</p><div class="rgrid">${vars.map(v => v.parent === r.id ? rcardHTML(v, ownedSet()) : `<div class="subvar">${rcardHTML(v, ownedSet())}<span class="subvar-of">Variante de ${esc((parentOf(v) || {}).name || '')}</span></div>`).join('')}</div></section>` : ''}
       ${ro ? '' : `<div class="row-btns"><button class="btn" data-act="new-variant" data-id="${esc(r.id)}">Créer une variante</button></div>`}
       ${nearHTML(r)}
     </div>
   </article></div>`;
-  showSheet(); const nta = $('#my-note'); if (nta) autosize(nta); sh.scrollTop = st;
+  showSheet(); const nta = $('#my-note'); if (nta) autosize(nta); sh.scrollTop = st; rvFill();
   if (UI.newList === id) { const nl = $('#nl-detail'); if (nl) nl.focus({ preventScroll: true }); }
   if (!keep) pushNav();
 }
@@ -2916,6 +2926,7 @@ document.addEventListener('click', async e => {
   if (a.startsWith('dry-')) { dryAct(a); return; }
   if (a.startsWith('cm-') && await cmAct(a, b)) return;
   if (a.startsWith('tr-') && await trAct(a, b)) return;
+  if (a.startsWith('rv-') && await rvAct(a, b)) return;
   if (a.startsWith('aud-') && audAct(a)) return;
   switch (a) {
     case 'view': navView(b.dataset.v); break;
@@ -2954,7 +2965,7 @@ document.addEventListener('click', async e => {
     case 'go-bar': navView('bar'); break;
     case 'rate-clear': commitRate(id, 0); break;
     case 'tog-list': { const l = S.lists.find(x => x.id === b.dataset.list); if (!l) break; l.items = l.items.includes(id) ? l.items.filter(x => x !== id) : [...l.items, id]; save(); openDetail(id, true); break; }
-    case 'note-vis': { flushNote(); const cur = S.notes[id] || { text: '', at: Date.now() }; S.notes[id] = Object.assign({}, cur, { pub: b.dataset.v === '1' }); save(); openDetail(id, true); break; }
+    case 'note-vis': { flushNote(); if (rvVisClick(id, b.dataset.v)) break; const cur = S.notes[id] || { text: '', at: Date.now() }; S.notes[id] = Object.assign({}, cur, { pub: b.dataset.v === '1' }); delete S.notes[id].all; save(); openDetail(id, true); break; }
     case 'unit': S.unit = b.dataset.v; save(); if (sheetState.type === 'prep') openPrep(sheetState.id, true); else openDetail(sheetState.id, true); break;
     case 'serv': { const r = S.recipes.find(x => x.id === sheetState.id), c = servCfg(r); UI.serv[r.id] = clampServ(c, servAmt(r) + (+b.dataset.v) * c.step); openDetail(r.id, true); break; }
     case 'fit-open': case 'fit-all': { const r = S.recipes.find(x => x.id === id); if (r) openFit(r, a === 'fit-all'); break; }
@@ -3156,7 +3167,7 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'my-note') { autosize(t); const id = t.dataset.id, cur = S.notes[id] || { pub: false }; S.notes[id] = { text: t.value, pub: !!cur.pub, at: Date.now() }; if (!t.value.trim() && !cur.pub) delete S.notes[id]; clearTimeout(noteT); noteT = setTimeout(() => { noteT = null; save(); const h = $('#note-st'); if (h) h.textContent = noteHint(S.notes[id]); }, 500); return; }
+  if (t.id === 'my-note') { autosize(t); const id = t.dataset.id, cur = S.notes[id] || { pub: false }; S.notes[id] = { text: t.value, pub: !!cur.pub, at: Date.now() }; if (cur.all) S.notes[id].all = true; if (!t.value.trim() && !cur.pub) delete S.notes[id]; clearTimeout(noteT); noteT = setTimeout(() => { noteT = null; save(); const h = $('#note-st'); if (h) h.textContent = noteHint(S.notes[id]); rvPaintMine(id); }, 500); return; }
   if (t.dataset.f && sheetState && sheetState.type === 'colled') { const d = sheetState.draft; if (t.dataset.bk != null) d.blocks[+t.dataset.bk][t.dataset.f] = t.value; else d[t.dataset.f] = t.value; return; }
   if (typeof partyFormInput === 'function' && partyFormInput(t)) return;
   if (t.id === 'rf-rimtxt') { updatePrev(); return; }

@@ -60,7 +60,8 @@ await p.evaluate(() => navView('privacy')); await wait(120);
 const t = await p.textContent('#audience');
 ok(/Umami/.test(t) && /Union européenne/.test(t) && /Aucun cookie/.test(t), 'section Mesure d\'audience');
 await p.click('[data-act="aud-see"]'); await wait(400);
-ok(await p.evaluate(() => { const r = document.querySelector('#audience').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), 'lien de l\'En bref vers la section');
+// Le défilement est progressif : on attend qu'il arrive.
+ok(await p.waitForFunction(() => { const r = document.querySelector('#audience').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }, null, { timeout: 4000 }).then(() => true, () => false), 'lien de l\'En bref vers la section');
 await p.screenshot({ path: OUT + '/confidentialite-audience.png' });
 const n0 = (await sent(p)).length;
 await p.click('[data-act="aud-off"]'); await wait(100);

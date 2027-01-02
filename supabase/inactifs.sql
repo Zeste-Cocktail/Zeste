@@ -17,7 +17,7 @@
 --      Un envoi refusé ou perdu est refait la nuit suivante.
 --   3. Effacement 30 jours après un avertissement bien parti, sans activité entre-temps : photos d'abord (API Storage),
 --      puis le compte, la nuit d'après, une fois les photos parties (comme delete_my_account : cascade sur profil, données, party ;
---      recettes publiées gardées sans nom). 50 comptes par nuit au plus.
+--      recettes et avis publiés gardés sans nom). 50 comptes par nuit au plus.
 --   4. Comptes jamais confirmés, créés il y a plus de 30 jours, sans données ni photo : effacés sans e-mail (personne n'a pu s'y connecter).
 -- Les admins (public.admins) ne sont jamais avertis ni effacés.
 -- Avertissement de l'Advisor : aucun (tout est dans le schéma zeste_compte, non publié par l'API).
@@ -80,18 +80,18 @@ language sql immutable set search_path = '' as $$
     'tags', jsonb_build_array('compte-inactif'),
     'textContent', 'Bonjour,' || E'\n\n'
       || 'Le compte Zeste lié à cette adresse n''a pas été utilisé depuis près de deux ans. Comme annoncé dans la page Confidentialité, '
-      || 'il sera effacé le ' || zeste_compte.date_fr(p_date) || ', avec tout ce qui est enregistré en ligne : bar, listes, étoiles, avis, créations, photos, carnet.' || E'\n\n'
+      || 'il sera effacé le ' || zeste_compte.date_fr(p_date) || ', avec tout ce qui est enregistré en ligne : bar, listes, étoiles, avis privés, créations, photos, carnet.' || E'\n\n'
       || 'Pour le garder, il suffit d''ouvrir Zeste avec ce compte, ou de s''y connecter, avant cette date : https://zeste-cocktail.fr' || E'\n\n'
-      || 'Les données enregistrées sur un appareil ne sont pas touchées. Les recettes publiées pour tous restent dans le catalogue, sans nom (« Création d''un ancien membre »).' || E'\n\n'
+      || 'Les données enregistrées sur un appareil ne sont pas touchées. Les recettes publiées pour tous restent dans le catalogue, sans nom (« Création d''un ancien membre »), et les avis publiés restent signés « Ancien membre ». Il est possible de les retirer avant, depuis la fiche de chaque recette.' || E'\n\n'
       || 'Pour toute question : contact@zeste-cocktail.fr' || E'\n\n' || 'Zeste',
     'htmlContent', '<!doctype html><html lang="fr"><body style="margin:0;padding:24px;background:#f4f2f3;font-family:Arial,Helvetica,sans-serif;color:#1d1b1c">'
       || '<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;padding:28px">'
       || '<p style="margin:0 0 18px;font-size:22px;font-weight:bold;color:#8a2a6e;letter-spacing:1px">ZESTE</p>'
       || '<p style="margin:0 0 14px;font-size:16px;line-height:1.5">Bonjour,</p>'
-      || '<p style="margin:0 0 14px;font-size:16px;line-height:1.5">Le compte Zeste lié à cette adresse n''a pas été utilisé depuis près de deux ans. Comme annoncé dans la page Confidentialité, il sera effacé le <b>' || zeste_compte.date_fr(p_date) || '</b>, avec tout ce qui est enregistré en ligne : bar, listes, étoiles, avis, créations, photos, carnet.</p>'
+      || '<p style="margin:0 0 14px;font-size:16px;line-height:1.5">Le compte Zeste lié à cette adresse n''a pas été utilisé depuis près de deux ans. Comme annoncé dans la page Confidentialité, il sera effacé le <b>' || zeste_compte.date_fr(p_date) || '</b>, avec tout ce qui est enregistré en ligne : bar, listes, étoiles, avis privés, créations, photos, carnet.</p>'
       || '<p style="margin:0 0 20px;font-size:16px;line-height:1.5">Pour le garder, il suffit d''ouvrir Zeste avec ce compte, ou de s''y connecter, avant cette date.</p>'
       || '<p style="margin:0 0 22px"><a href="https://zeste-cocktail.fr" style="display:inline-block;background:#8a2a6e;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:999px">Ouvrir Zeste</a></p>'
-      || '<p style="margin:0 0 14px;font-size:14px;line-height:1.5;color:#5c575a">Les données enregistrées sur un appareil ne sont pas touchées. Les recettes publiées pour tous restent dans le catalogue, sans nom (« Création d''un ancien membre »).</p>'
+      || '<p style="margin:0 0 14px;font-size:14px;line-height:1.5;color:#5c575a">Les données enregistrées sur un appareil ne sont pas touchées. Les recettes publiées pour tous restent dans le catalogue, sans nom (« Création d''un ancien membre »), et les avis publiés restent signés « Ancien membre ». Il est possible de les retirer avant, depuis la fiche de chaque recette.</p>'
       || '<p style="margin:0;font-size:14px;line-height:1.5;color:#5c575a">Pour toute question : <a href="mailto:contact@zeste-cocktail.fr" style="color:#8a2a6e">contact@zeste-cocktail.fr</a></p>'
       || '</div></body></html>')
 $$;

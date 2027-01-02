@@ -18,6 +18,7 @@ sur une base neuve, les lancer dans l'ordre ci-dessous dans Supabase › SQL Edi
 | 8 | `photos-revue.sql` | Espace privé `photos-revue` (photos à vérifier, admins seulement) |
 | 9 | `communaute.sql` | Nom affiché, `community_recipes`, demandes, signalements, `moderators`, fonctions `community_*` |
 | 10 | `tendances.sql` | Table `trends` (notes moyennes et tendances) et `trends_compute()`. À relancer pour la 1.2.0 |
+| 11 | `avis.sql` | Avis publics (`reviews`, vue `review_counts`, demandes, signalements, fonctions `review_*`) ; suppression d'un compte par un admin (`admin_delete_account`). Avant la mise en ligne de la 1.3.0 : sans lui, l'appli ne montre rien des avis |
 | 11 | `inactifs.sql` | Schéma `zeste_compte` : avertissement et effacement des comptes inactifs (Vault, `pg_net`, Brevo) |
 
 Scripts de données, déjà lancés sur la base en ligne et inutiles sur une base neuve qui reçoit le catalogue à jour :

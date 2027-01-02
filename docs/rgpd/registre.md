@@ -1,7 +1,7 @@
 # Registre des traitements de Zeste
 
 D'après le modèle de registre simplifié de la CNIL. Responsable : Noé PERRIER, éditeur de Zeste, à titre personnel
-(contact@zeste-cocktail.fr). Pas de délégué à la protection des données (non obligatoire). Mis à jour le 15 décembre 2026 (mesure d'audience ajoutée).
+(contact@zeste-cocktail.fr). Pas de délégué à la protection des données (non obligatoire). Mis à jour le 2 janvier 2027 (notes moyennes, avis publics, suppression d'un compte par un admin).
 La page « Confidentialité » de l'appli (`renderPrivacy` dans `app.js`) dit la même chose aux utilisateurs : les garder d'accord.
 
 ## 1. Comptes et synchronisation
@@ -25,7 +25,7 @@ La page « Confidentialité » de l'appli (`renderPrivacy` dans `app.js`) dit la
 | Finalité | Montrer le bar de l'hôte à ses invités et recevoir leurs envies pendant une soirée |
 | Base légale | Exécution du contrat (hôte) ; pour les invités sans compte, le service qu'ils demandent en rejoignant |
 | Personnes | Hôtes (comptes), invités (sans compte) |
-| Données | Vitrine choisie par l'hôte (bar, créations, listes, étoiles, avis publics) ; prénom et envies des invités ; secret d'invité (haché SHA-256) ; adresse IP d'un code erroné |
+| Données | Vitrine choisie par l'hôte (bar, créations, listes, étoiles, avis réglés sur « Amis » ou « Tous ») ; prénom et envies des invités ; secret d'invité (haché SHA-256) ; adresse IP d'un code erroné |
 | Destinataires | L'hôte et ses invités |
 | Sous-traitants | Supabase |
 | Durée | Journal de la party : 48 h après la fin (ou tout de suite à la demande de l'hôte). Code erroné : 1 h |
@@ -75,7 +75,19 @@ La page « Confidentialité » de l'appli (`renderPrivacy` dans `app.js`) dit la
 | Sous-traitants | Supabase |
 | Durée | Totaux remplacés chaque nuit ; seules les entrées du carnet des 30 derniers jours comptent pour « Préparés en ce moment » |
 
-## 7. Mesure d'audience
+## 7. Avis publics et suppression de comptes
+
+| | |
+| --- | --- |
+| Finalité | Publier son avis sur une recette sous un nom affiché, le relire avant publication, traiter les signalements ; supprimer un compte qui enfreint les Conditions d'utilisation |
+| Base légale | Exécution du contrat (la personne demande la publication) ; intérêt légitime et obligation légale d'un hébergeur de contenus pour la modération |
+| Personnes | Comptes qui publient ou signalent un avis ; comptes supprimés par un admin ; modérateurs |
+| Données | Nom affiché (pas l'e-mail), texte, étoiles, dates d'accord, de publication et de modification ; motif et réponse de la modération ; signalements (compte, motif, note). Compte supprimé par un admin : identifiant, motif, date |
+| Destinataires | Tout le monde pour les avis publiés et le nom affiché (appli, page du site, moteurs de recherche), sans l'identifiant du compte ; la personne et la modération pour les demandes ; la modération pour les signalements |
+| Sous-traitants | Supabase ; Brevo (e-mail avec le motif d'une suppression) |
+| Durée | Avis : jusqu'à son retrait par l'auteur, immédiat. Compte supprimé par la personne ou pour inactivité : avis gardé sans nom (« Ancien membre »), ou effacé si elle le demande. Compte supprimé par un admin : avis effacés. Demandes traitées, signalements et trace des suppressions : 1 an |
+
+## 8. Mesure d'audience
 
 | | |
 | --- | --- |

@@ -32,6 +32,7 @@ Navigateur (appli)                         Supabase (eu-west-1)
 | `carnet.js` | Carnet privé (ce qui a été préparé) et « Mon année Zeste » |
 | `accueil.js` | Présentation au premier lancement, astuces, rappel d'installation |
 | `saison.js` | Collections de saison sur l'accueil, défi de janvier |
+| `avis.js` | Avis publics : lecture, « Mon avis » (Privé, Amis, Tous), signalement, relecture ; suppression d'un compte par un admin |
 | `communaute.js` | Publications pour tous, signalements, nom affiché, écran Modération, Conditions d'utilisation |
 | `tendances.js` | Note moyenne des recettes, rangées « Les plus aimés » et « Préparés en ce moment » |
 | `audience.js` | Mesure d'audience sans cookie (Umami Cloud, UE) |
