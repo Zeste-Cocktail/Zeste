@@ -8,7 +8,7 @@
    le remplace, sauf avec CATALOGUE_EN_LIGNE=oui : la construction échoue alors, et le site déjà en ligne reste en place.
    Usage : node scripts/pages/generer.mjs <dossier du site>        (appelé par scripts/construire-site.sh)
    Pour les tests, CATALOGUE=<dossier> lit recipes.json, ingredients.json, preps.json, collections.json et, s'il existe,
-   community_recipes.json au lieu de la base.
+   community_recipes.json et trends.json (notes moyennes) au lieu de la base.
    sharp (recadrage des photos) est cherché dans NODE_PATH ou à côté de ce script. */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -60,18 +60,18 @@ async function catalogue(appli) {
   const tables = JSON.parse(appli.dire('JSON.stringify(CAT_TABLES)')), sb = JSON.parse(appli.dire('JSON.stringify(SB)'));
   if (process.env.CATALOGUE) {
     const f = async t => JSON.parse(await lire(process.env.CATALOGUE, t + '.json'));
-    return { ...Object.fromEntries(await Promise.all(tables.map(async t => [t, await f(t)]))), membres: await f('community_recipes').catch(() => []) };
+    return { ...Object.fromEntries(await Promise.all(tables.map(async t => [t, await f(t)]))), membres: await f('community_recipes').catch(() => []), notes: await f('trends').catch(() => []) };
   }
   const PAR = 1000; // la base rend 1 000 lignes au plus par demande
-  const table = async (t, q = 'select=*') => {
+  const table = async (t, q = 'select=*', tri = 'id') => {
     const l = [];
     for (let d = 0; ; d += PAR) {
-      const p = await (await recuperer(`${sb.url}/rest/v1/${t}?${q}&order=id.asc&limit=${PAR}&offset=${d}`, { headers: { apikey: sb.key } })).json();
+      const p = await (await recuperer(`${sb.url}/rest/v1/${t}?${q}&order=${tri}.asc&limit=${PAR}&offset=${d}`, { headers: { apikey: sb.key } })).json();
       l.push(...p); if (p.length < PAR) return l;
     }
   };
-  const [membres, ...l] = await Promise.all([table('community_recipes', 'select=id,author,author_name,data,published_at,updated_at&hidden=is.false'), ...tables.map(t => table(t))]);
-  return { ...Object.fromEntries(tables.map((t, i) => [t, l[i]])), membres };
+  const [membres, notes, ...l] = await Promise.all([table('community_recipes', 'select=id,author,author_name,data,published_at,updated_at&hidden=is.false'), table('trends', 'select=kind,recipe_id,accounts,score&kind=eq.liked', 'recipe_id'), ...tables.map(t => table(t))]);
+  return { ...Object.fromEntries(tables.map((t, i) => [t, l[i]])), membres, notes };
 }
 
 /* ---------- écriture ---------- */
@@ -81,7 +81,7 @@ try {
   const c = await catalogue(appli); c.stamp = 'pages';
   appli.ctx.pgCatalogue = JSON.stringify(c);
   if (!appli.dire('validCatalog(JSON.parse(pgCatalogue))')) throw new Error('catalogue vide ou incomplet');
-  appli.dire("CM.rows = JSON.parse(pgCatalogue).membres; CM.stamp = 'pages'; applyCatalog(JSON.parse(pgCatalogue))"); // applyCatalog ajoute aussi les créations publiées (cmApply)
+  appli.dire("CM.rows = JSON.parse(pgCatalogue).membres; CM.stamp = 'pages'; TR.rows = JSON.parse(pgCatalogue).notes; applyCatalog(JSON.parse(pgCatalogue))"); // applyCatalog ajoute aussi les créations publiées (cmApply)
   enLigne = true;
 } catch (e) {
   if (process.env.CATALOGUE || process.env.CATALOGUE_EN_LIGNE === 'oui') throw e;

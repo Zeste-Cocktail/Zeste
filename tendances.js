@@ -1,11 +1,12 @@
-/* Zeste : tendances de l'accueil, « Les plus aimés » et « Préparés en ce moment » (voir supabase/tendances.sql).
+/* Zeste : note moyenne des recettes et tendances de l'accueil, « Les plus aimés » et « Préparés en ce moment » (voir supabase/tendances.sql).
    Chargé avant app.js : ce fichier ne définit que des fonctions et des constantes, appelées par app.js et communaute.js.
 
    La base calcule chaque nuit des totaux sur les comptes qui l'acceptent (étoiles et carnet synchronisés, 5 comptes au moins par
    recette) et les range dans la table publique « trends ». L'appareil la lit avec le catalogue, seulement si elle a changé
    (empreinte : dernière date et nombre de lignes), et la garde dans IndexedDB (clé 'trends'). Il n'envoie rien de plus.
    Une rangée n'apparaît qu'à partir de 8 recettes ; avant, l'accueil reste comme avant.
-   Réglage dans Données › Compte : « Compter les étoiles et le carnet de ce compte dans les tendances » (profiles.trends, activé par défaut). */
+   La note moyenne se lit dans les mêmes lignes (kind « liked ») : la fiche ne demande rien de plus à la base.
+   Réglage dans Données › Compte : « Compter les étoiles et le carnet de ce compte… » (profiles.trends, activé par défaut). */
 'use strict';
 
 const TR = { rows: [], stamp: '' };
@@ -33,6 +34,13 @@ function trList(kind) {
   return TR.rows.filter(x => x.kind === kind).sort((a, b) => a.rank - b.rank)
     .map(x => ({ x, r: S.recipes.find(r => r.id === x.recipe_id) })).filter(o => o.r && homeRec(o.r));
 }
+/* Note moyenne d'une recette : { score, n }, ou null sous le seuil de 5 comptes (rien ne s'affiche alors). Une « ma version » n'en a pas :
+   ce n'est plus la même recette. Une création publiée lit la note de sa copie publique (pubId). */
+function avgOf(r) {
+  const id = r && !r.host ? r.pubId || r.id : '', x = id && TR.rows.find(t => t.kind === 'liked' && t.recipe_id === id);
+  return x && +x.score > 0 ? { score: +x.score, n: +x.accounts } : null;
+}
+const avgHTML = r => { const a = avgOf(r); return a ? `<p class="avg"><span><b>${fmtRating(a.score)}</b> <span class="st" aria-hidden="true">★</span><span class="sr"> sur 5 en moyenne</span></span> <span>${a.n} notes</span></p>` : ''; };
 function trHomeHTML() {
   const liked = trList('liked'), made = trList('made');
   const row = (title, list, sub) => list.length >= TR_MIN ? hrow(title, list.slice(0, 14).map(o => hcard(o.r, sub(o.x)))) : '';
@@ -44,7 +52,7 @@ const trShown = () => dryOn() || ['liked', 'made'].some(k => trList(k).length >=
 /* ---------- réglage dans Compte ---------- */
 function trSettingHTML() {
   if (!cmLogged() || CM.trends === null) return '';
-  return `<label class="chk-line cm-ok" for="tr-on"><input type="checkbox" id="tr-on" data-act="tr-toggle"${CM.trends ? ' checked' : ''}> <span>Compter les étoiles et le carnet de ce compte dans les tendances</span></label>
+  return `<label class="chk-line cm-ok" for="tr-on"><input type="checkbox" id="tr-on" data-act="tr-toggle"${CM.trends ? ' checked' : ''}> <span>Compter les étoiles et le carnet de ce compte dans les notes moyennes et les tendances</span></label>
     <p class="hint">Seuls des totaux sont publiés, une fois par nuit, à partir de 5 comptes par recette : personne ne voit qui a noté ou préparé quoi. Les créations perso ne sont jamais comptées. <button type="button" class="linkish" data-act="view" data-v="privacy">Confidentialité</button></p>`;
 }
 async function trAct(a, b) {
@@ -54,7 +62,7 @@ async function trAct(a, b) {
     const rows = await (await accFetch(`rest/v1/profiles?id=eq.${encodeURIComponent(ACC.s.uid)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ trends: on, updated_at: new Date().toISOString() }) })).json();
     if (!rows.length) throw new Error('profil introuvable, se reconnecter');
     CM.trends = rows[0].trends !== false;
-    toast(CM.trends ? 'Étoiles et carnet comptés dans les tendances (dès le calcul de cette nuit)' : 'Plus compté dans les tendances (dès le calcul de cette nuit)');
+    toast(CM.trends ? 'Étoiles et carnet comptés dans les notes moyennes et les tendances (dès le calcul de cette nuit)' : 'Plus compté dans les notes moyennes ni les tendances (dès le calcul de cette nuit)');
   } catch (e) { b.checked = !on; toast(cmMsg(e)); }
   b.checked = !!CM.trends; b.disabled = false;
   return true;

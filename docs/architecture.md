@@ -33,7 +33,7 @@ Navigateur (appli)                         Supabase (eu-west-1)
 | `accueil.js` | Présentation au premier lancement, astuces, rappel d'installation |
 | `saison.js` | Collections de saison sur l'accueil, défi de janvier |
 | `communaute.js` | Publications pour tous, signalements, nom affiché, écran Modération, Conditions d'utilisation |
-| `tendances.js` | Rangées « Les plus aimés » et « Préparés en ce moment » |
+| `tendances.js` | Note moyenne des recettes, rangées « Les plus aimés » et « Préparés en ce moment » |
 | `audience.js` | Mesure d'audience sans cookie (Umami Cloud, UE) |
 | `verres.js` | Dessins des verres en papier découpé (`Verres`) : version des listes et version de la fiche ouverte, garnitures, glace, flacons des préparations maison ; servent aussi aux pages de recettes |
 | `app.js` | Cœur de l'appli : état, stockage, catalogue en ligne, vues, formulaire, verrerie, partage, événements |

@@ -110,11 +110,13 @@ function pgRecipe(r) {
     if (row.alts && row.alts.length) info.push('Ou : ' + row.alts.map(a => altTxt(a, 1)).join(' ; '));
     return `<li><span class="q">${T(fmtQty(row, 1))}</span><span class="nm">${T(rowName(row))}${row.opt ? ' <em>facultatif</em>' : ''}${info.map(x => `<small>${T(x)}</small>`).join('')}</span></li>`;
   }).join('');
+  const avg = avgOf(r); // seulement à partir de 5 comptes : la note donnée aux moteurs de recherche est toujours celle qui est affichée
   const taste = TASTE.filter(([k]) => r.flavor && r.flavor[k] != null);
   const ld = [{
     '@context': 'https://schema.org', '@type': 'Recipe', name: zZ(r.name), url: PG_SITE + pgPath(r), inLanguage: 'fr', image: [PG_SITE + img.src], description: desc,
     author: { '@type': 'Organization', name: 'Zeste Cocktail', url: PG_SITE + '/' },
     recipeCategory: isNA(r) ? 'Cocktail sans alcool' : 'Cocktail', recipeYield: pgYield(r),
+    ...(avg ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: avg.score, ratingCount: avg.n, bestRating: 5, worstRating: .5 } } : {}),
     ...(r.tags.length ? { keywords: r.tags.join(', ') } : {}),
     recipeIngredient: r.ings.map(pgIng),
     ...(r.steps.length ? { recipeInstructions: r.steps.map(s => ({ '@type': 'HowToStep', text: zZ(s) })) } : {})
@@ -124,7 +126,7 @@ function pgRecipe(r) {
   }];
   const body = `<article>
 <div class="hero"><div class="pic">${photo ? `<img src="${img.src}" width="800" height="600" alt="${esc(img.alt)}">` : glassSVG(r, true)}</div>${photo && c && c.by ? `<p class="credit">Photo${NBSP}: ${r.community ? pgWho(r, '', 'un ancien membre') : creditWho(c)}${c.lic ? ' · ' + licHTML(c.lic) + ', recadrée' : ''}</p>` : ''}</div>
-<div class="head"><p class="orig">${src ? `<a href="${esc(src)}" rel="noopener noreferrer">${T(origLabel(r))}</a>` : r.community ? pgWho(r, 'Création de ', "Création d'un ancien membre") : T(origLabel(r))}</p><h1>${T(r.name)}</h1>${r.subtitle ? `<p class="subtitle">${T(r.subtitle)}</p>` : ''}${par ? `<p>Variante de <a href="${pgPath(par)}">${T(par.name)}</a></p>` : ''}
+<div class="head"><p class="orig">${src ? `<a href="${esc(src)}" rel="noopener noreferrer">${T(origLabel(r))}</a>` : r.community ? pgWho(r, 'Création de ', "Création d'un ancien membre") : T(origLabel(r))}</p><h1>${T(r.name)}</h1>${r.subtitle ? `<p class="subtitle">${T(r.subtitle)}</p>` : ''}${avg ? `<p class="avg"><b>${fmtRating(avg.score)}</b> <span class="st" aria-hidden="true">★</span><span class="sr"> sur 5 en moyenne</span> <span>${avg.n}${NBSP}notes</span></p>` : ''}${par ? `<p>Variante de <a href="${pgPath(par)}">${T(par.name)}</a></p>` : ''}
 <dl class="facts">${facts.map(([a, b]) => `<div><dt>${a}</dt><dd>${T(b)}</dd></div>`).join('')}</dl></div>
 <section class="ing"><h2>Ingrédients</h2><ul class="ings">${ings}</ul><p class="acts"><a class="btn" href="/#/recette/${r.id}">Changer les quantités dans l'appli</a></p></section>
 <div class="suite">${r.steps.length ? `<section><h2>Préparation</h2><ol class="steps">${r.steps.map(s => `<li><span>${T(s)}</span></li>`).join('')}</ol></section>` : ''}

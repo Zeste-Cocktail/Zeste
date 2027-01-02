@@ -35,7 +35,8 @@ for (const [id, h] of [...pages, ['/recettes/', lire('recettes/index.html')]]) {
   if (id[0] !== '/') {
     const r = l[0];
     if (r['@type'] !== 'Recipe' || !r.name || !r.image.length || !r.recipeIngredient.length || r.recipeIngredient.some(x => !x.trim())) soucis.push(`${id} : données Recipe incomplètes`);
-    if (r.aggregateRating || r.review) soucis.push(`${id} : note inventée`);
+    // Une note dans les données pour Google est toujours celle de la page, avec 5 notes au moins.
+    const a = r.aggregateRating; if (r.review || !a !== !/class="avg"/.test(h) || (a && (a.ratingCount < 5 || !h.replace(/&nbsp;|\u00a0/g, ' ').includes(`<b>${String(a.ratingValue).replace('.', ',')}</b>`) || !h.replace(/&nbsp;|\u00a0/g, ' ').includes(`${a.ratingCount} notes`)))) soucis.push(`${id} : note absente de la page ou inventée`);
   }
 }
 ok(!soucis.length, `${soucis.length} souci(s) dans les pages :\n  ${soucis.slice(0, 15).join('\n  ')}`);

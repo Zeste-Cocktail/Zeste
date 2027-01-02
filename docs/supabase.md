@@ -17,7 +17,7 @@ sur une base neuve, les lancer dans l'ordre ci-dessous dans Supabase › SQL Edi
 | 7 | `securite.sql` | Corrections de l'Advisor de Supabase et liste des avertissements voulus |
 | 8 | `photos-revue.sql` | Espace privé `photos-revue` (photos à vérifier, admins seulement) |
 | 9 | `communaute.sql` | Nom affiché, `community_recipes`, demandes, signalements, `moderators`, fonctions `community_*` |
-| 10 | `tendances.sql` | Table `trends` et `trends_compute()` |
+| 10 | `tendances.sql` | Table `trends` (notes moyennes et tendances) et `trends_compute()`. À relancer pour la 1.2.0 |
 | 11 | `inactifs.sql` | Schéma `zeste_compte` : avertissement et effacement des comptes inactifs (Vault, `pg_net`, Brevo) |
 
 Scripts de données, déjà lancés sur la base en ligne et inutiles sur une base neuve qui reçoit le catalogue à jour :

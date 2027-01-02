@@ -62,16 +62,16 @@ La page « Confidentialité » de l'appli (`renderPrivacy` dans `app.js`) dit la
 | Sous-traitants | Supabase |
 | Durée | Recette publiée : tant qu'elle n'est pas retirée (sur demande motivée), même après la suppression du compte, mais alors sans nom (« ancien membre »). Demandes traitées et signalements : 1 an. Demandes en attente : effacées avec le compte |
 
-## 6. Tendances
+## 6. Notes moyennes et tendances
 
 | | |
 | --- | --- |
-| Finalité | Montrer sur l'accueil les recettes les plus aimées et les plus préparées par l'ensemble des comptes |
+| Finalité | Afficher la note moyenne d'une recette (fiche, page du site) ; montrer sur l'accueil les recettes les plus aimées et les plus préparées par l'ensemble des comptes |
 | Base légale | Intérêt légitime (faire découvrir les recettes appréciées), avec opposition à tout moment dans Données › Compte (`profiles.trends`) |
-| Personnes | Comptes qui n'ont pas décoché « Compter les étoiles et le carnet de ce compte dans les tendances » |
+| Personnes | Comptes qui n'ont pas décoché « Compter les étoiles et le carnet de ce compte dans les notes moyennes et les tendances » |
 | Données lues | Étoiles et carnet synchronisés, pour les recettes du catalogue et les publications pour tous seulement (jamais les créations perso) |
 | Données publiées | Totaux par recette : nombre de comptes (5 au moins), moyenne des étoiles, rang. Aucun identifiant de compte |
-| Destinataires | Tout le monde (table `trends`, lisible sans compte) |
+| Destinataires | Tout le monde (table `trends`, lisible sans compte ; pages du site, moteurs de recherche) |
 | Sous-traitants | Supabase |
 | Durée | Totaux remplacés chaque nuit ; seules les entrées du carnet des 30 derniers jours comptent pour « Préparés en ce moment » |
 

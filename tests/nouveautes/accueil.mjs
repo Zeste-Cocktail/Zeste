@@ -34,7 +34,8 @@ async function ctx(name, ua, opt, { standalone = false, scheme = 'light' } = {})
   const c = await b.newContext({ ...opt, userAgent: ua, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: scheme });
   await c.route('https://*.supabase.co/**', r => r.abort());
   if (standalone) await c.addInitScript(STANDALONE);
-  const p = await c.newPage(); p.errors = [];
+  const p = await c.newPage(); await p.clock.setFixedTime(new Date('2026-12-15T19:00:00+01:00')); // hors janvier : le défi sans alcool ajoute une étape à la présentation (saison.mjs)
+  p.errors = [];
   p.on('pageerror', e => { p.errors.push(e.message); console.log(`[${name}] erreur JS :`, e.message); });
   p.on('dialog', d => { p.errors.push('dialogue : ' + d.message()); d.dismiss(); });
   return p;

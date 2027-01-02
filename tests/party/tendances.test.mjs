@@ -1,6 +1,6 @@
 // Tests de supabase/tendances.sql : Postgres local + PostgREST (lancés par tests/party/run.sh).
 // Calcul de nuit des tendances (« Les plus aimés », « Préparés en ce moment ») : seuil de 5 comptes, opposition, recettes du catalogue
-// seulement, fenêtre de 30 jours, moyenne corrigée, table réécrite seulement quand le résultat change, droits.
+// seulement, note moyenne de chaque recette (au-delà de 50, sans l'auteur), fenêtre de 30 jours, moyenne corrigée, table réécrite seulement quand le résultat change, droits.
 import { createHmac } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
@@ -41,7 +41,7 @@ const carnet = Array.from({ length: 45 }, () => ({}));
 [5, 5, 5, 5, 5].forEach((v, i) => { ratings[10 + i]['t-daiquiri'] = v; });              // 5 comptes, dont un opposé
 for (let i = 0; i < 40; i++) ratings[5 + i]['t-vieux'] = i < 24 ? 5 : 4;                // 40 comptes, moyenne 4,6
 [5, 5, 5, 5, 5].forEach((v, i) => { ratings[20 + i]['t-margarita'] = v; });             // 5 comptes à 5 : moins bien placé que 4,6 × 40
-for (let i = 0; i < 6; i++) { ratings[i]['r-perso'] = 5; ratings[i]['t-retire'] = 5; ratings[i]['cm-tendmasque'] = 5; ratings[i]['cm-tendvisibl'] = 4; }
+for (let i = 0; i < 7; i++) { ratings[i]['r-perso'] = 5; ratings[i]['t-retire'] = 5; ratings[i]['cm-tendmasque'] = 5; ratings[i]['cm-tendvisibl'] = 4; }
 for (let i = 0; i < 5; i++) { carnet[i]['a' + i + 'aaaa'] = { r: 't-margarita', t: now - 2 * day, n: 1 }; carnet[i]['b' + i + 'bbbb'] = { r: 't-margarita', t: now - 3 * day, n: 2 }; }
 for (let i = 0; i < 6; i++) carnet[10 + i]['c' + i + 'cccc'] = { r: 't-negroni', t: now - 40 * day, n: 1 };        // trop ancien
 for (let i = 0; i < 6; i++) carnet[30 + i]['d' + i + 'dddd'] = { r: 'r-perso', t: now - day, n: 1 };              // création perso
@@ -59,7 +59,7 @@ ok(liked.some(x => x.startsWith('t-negroni:6:')), 'Negroni noté par 6 comptes :
 ok(!liked.some(x => x.startsWith('t-mojito')), 'noté par 4 comptes : absent (seuil de 5)');
 ok(!liked.some(x => x.startsWith('t-daiquiri')), '5 comptes dont un opposé : absent');
 ok(!liked.some(x => /^(r-perso|t-retire|cm-tendmasque)/.test(x)), 'création perso, recette retirée et recette masquée : jamais comptées');
-ok(liked.some(x => x.startsWith('cm-tendvisibl:6:')), 'recette publiée par un membre : comptée');
+ok(liked.includes('cm-tendvisibl:6:4.0'), 'recette publiée par un membre : comptée, sans la note de son auteur (7 notes, 6 comptées)');
 ok(liked.indexOf(liked.find(x => x.startsWith('t-vieux'))) < liked.indexOf(liked.find(x => x.startsWith('t-margarita'))), 'moyenne corrigée : 4,6 par 40 comptes passe devant 5 par 5 comptes');
 ok(liked.every(x => /^\S+:\d+:\d\.\d$/.test(x)) && liked.some(x => x === 't-margarita:5:5.0') && liked.some(x => x === 't-negroni:6:4.7'), 'moyenne affichée : la vraie, arrondie au dixième');
 eq(made, ['t-margarita:5:'], '« Préparés en ce moment » : 5 comptes sur 30 jours (un compte compte pour un) ; trop ancien et créations perso exclus');
@@ -72,6 +72,13 @@ eq(sql(`select max(computed_at) from public.trends`), at1, 'même résultat : ta
 sql(`update public.profiles set trends = true where id = '${U[14]}'`);
 sql(`select public.trends_compute()`);
 ok(sql(`select max(computed_at) from public.trends`) > at1 && rows('liked').some(x => x.startsWith('t-daiquiri:5:')), 'opposition levée : Daiquiri compté, table réécrite');
+
+// Une note moyenne pour chaque recette assez notée, pas seulement les 50 premières.
+sql(`insert into public.recipes (id, name, data) select 't-serie-' || g, 'Série ' || g, '{}' from generate_series(1, 60) g on conflict (id) do nothing`);
+for (let i = 0; i < 5; i++) sql(`update public.user_data set data = data || (select jsonb_object_agg('t-serie-' || g, 3) from generate_series(1, 60) g) where user_id = '${U[i]}' and section = 'ratings'`);
+sql(`select public.trends_compute()`);
+eq(+sql(`select count(*) from public.trends where kind = 'liked' and recipe_id like 't-serie-%'`), 60, 'plus de 50 recettes notées : chacune garde sa note moyenne');
+ok(+sql(`select count(*) from public.trends where kind = 'made'`) <= 50, '« made » reste limité à 50');
 
 console.log('3. Droits');
 const anon = await api('trends?select=kind,recipe_id,accounts,score,rank');
