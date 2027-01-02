@@ -1,4 +1,4 @@
-# Publications pour tous et tendances
+# Publications pour tous, notes moyennes et tendances
 
 ## Publications pour tous
 
@@ -51,15 +51,20 @@
 - Ménage (pg_cron, chaque nuit à 4 h 23 UTC) : signalements et demandes traitées de plus d'un an.
 - Tests : `tests/party/communaute.test.mjs` (base, lancé par `run.sh`) et `tests/party/communaute.e2e.mjs` (appli en situation, lancé par `e2e.sh`).
 
-## Tendances
+## Notes moyennes et tendances
 
 - Base (`supabase/tendances.sql`) et appli (`tendances.js`). Deux rangées sur l'accueil, au-dessus de « Pour vous » :
   « Les plus aimés » (étoiles) et « Préparés en ce moment » (comptes qui ont la recette dans leur carnet depuis 30 jours).
 - `trends_compute()` (pg_cron `zeste-tendances`, chaque nuit à 3 h 17 UTC, non appelable par l'API) lit les sections `ratings` et `carnet`
   de `user_data` des comptes qui l'acceptent (`profiles.trends`, vrai par défaut, réglage dans Données › Compte), seulement pour les recettes
   du catalogue non retirées et les publications pour tous non masquées (jamais les créations perso). Une recette n'entre qu'à partir de
-  5 comptes ; 50 recettes au plus par rangée. Le classement des étoiles est une moyenne pondérée (10 notes fictives à 3 ★ :
+  5 comptes, et l'auteur d'une création publiée ne compte pas dans sa note. Le classement des étoiles est une moyenne pondérée (10 notes fictives à 3 ★ :
   une recette notée 5 ★ par 5 comptes ne passe pas devant une recette notée 4,7 ★ par 60) ; la note affichée est la vraie moyenne.
+- Note moyenne : les lignes `liked` en donnent une par recette assez notée (900 au plus ; `made` s'arrête à 50). La fiche la montre sous le nom
+  (`avgHTML`, « 4,3 ★ 27 notes »), sans lecture de plus ; sous le seuil, rien ne s'affiche. Les étoiles du compte portent le libellé
+  « Ma note ». Une « ma version » et la recette d'un hôte de party n'ont pas de moyenne ; une création publiée montre celle de sa copie publique.
+  Les pages du site la reprennent la nuit, avec les données `AggregateRating` pour les moteurs de recherche (jamais une note absente de la page).
+  Le seuil de 20 avis prévu pour les bars est une autre règle, pas encore codée.
 - Table publique `trends` (kind, recipe_id, accounts, score, rank, computed_at), réécrite seulement si le résultat change : l'appli
   la relit avec le catalogue seulement si son empreinte (dernière date et nombre de lignes) a changé, et la garde dans IndexedDB (clé `trends`).
 - Une rangée n'apparaît qu'à partir de 8 recettes connues de l'appareil ; avant, l'accueil annonce les tendances « bientôt ».

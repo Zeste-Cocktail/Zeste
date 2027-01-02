@@ -1,4 +1,5 @@
--- Zeste 1.0 : tendances de l'accueil, « Les plus aimés » et « Préparés en ce moment » (doc « Zeste 1.0 », partie 4, question 30).
+-- Zeste : note moyenne des recettes (fiches et pages du site) et tendances de l'accueil, « Les plus aimés » et « Préparés en ce moment ».
+-- À relancer pour la 1.2.0 : avant, les lignes « liked » s'arrêtaient aux 50 premières recettes, et l'auteur comptait dans sa moyenne.
 -- À lancer une fois dans Supabase › SQL Editor, après comptes.sql, carnet.sql et communaute.sql. Peut être relancé sans risque.
 --
 -- Seuls des totaux sortent de la base, recalculés une fois par nuit (pg_cron) : personne ne peut savoir qui a noté ou préparé quoi, ni quand.
@@ -9,7 +10,10 @@
 --     5 comptes différents au moins. Un compte compte pour un, quel que soit le nombre de verres.
 --   - Seules les recettes du catalogue (officielles non retirées, ou publiées par les membres et visibles) : jamais les créations perso.
 --   - Un compte qui s'y oppose (profiles.trends = false, réglage dans Compte) n'est pas compté. Sans compte, rien ne quitte l'appareil.
---   - 50 recettes au plus par rangée. La table n'est réécrite que si le résultat change : les appareils ne la relisent qu'alors
+--   - Les lignes « liked » donnent la note moyenne de chaque recette notée par 5 comptes au moins : l'accueil n'en montre que les premières,
+--     la fiche y lit la sienne (900 au plus, la base rend 1 000 lignes par lecture). « made » : 50 recettes au plus.
+--   - L'auteur d'une création publiée ne compte pas dans la note de sa propre recette.
+--   La table n'est réécrite que si le résultat change : les appareils ne la relisent qu'alors
 --     (empreinte : dernière date et nombre de lignes, comme le catalogue).
 -- Avertissement de l'Advisor : aucun (la fonction de calcul n'est appelable que par pg_cron ; la table est en lecture publique).
 
@@ -55,6 +59,7 @@ begin
     from public.user_data d join pg_temp.trends_users t on t.id = d.user_id, jsonb_each(case when jsonb_typeof(d.data) = 'object' then d.data else '{}' end) e
     where d.section = 'ratings' and jsonb_typeof(e.value) = 'number' and (e.value #>> '{}')::numeric between 0.5 and 5
       and e.key in (select id from pg_temp.trends_cat)
+      and not exists (select 1 from public.community_recipes c where c.id = e.key and c.author = d.user_id)
   ), s as (select recipe_id, count(distinct user_id) as accounts, sum(v) as total from r group by recipe_id)
   insert into pg_temp.trends_new (kind, recipe_id, accounts, score, rank, sort)
   select 'liked', recipe_id, accounts, round(total / accounts, 1), 0, (total + 10 * 3) / (accounts + 10)
@@ -70,11 +75,11 @@ begin
   insert into pg_temp.trends_new (kind, recipe_id, accounts, score, rank, sort)
   select 'made', recipe_id, count(*), null, 0, count(*) from c group by recipe_id having count(*) >= p_min;
 
-  -- Rang dans chaque rangée, 50 au plus.
+  -- Rang. Toutes les notes moyennes sont gardées (fiches) ; 50 recettes au plus pour « made ».
   update pg_temp.trends_new t set rank = x.rk from (
     select kind, recipe_id, row_number() over (partition by kind order by sort desc, accounts desc, recipe_id) as rk from pg_temp.trends_new
   ) x where x.kind = t.kind and x.recipe_id = t.recipe_id;
-  delete from pg_temp.trends_new where rank > 50;
+  delete from pg_temp.trends_new where rank > case kind when 'liked' then 900 else 50 end;
 
   select exists (
     (select kind, recipe_id, accounts, score, rank from pg_temp.trends_new except select kind, recipe_id, accounts, score, rank from public.trends)

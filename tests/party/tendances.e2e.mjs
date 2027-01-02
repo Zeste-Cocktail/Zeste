@@ -94,7 +94,16 @@ await anon.$eval('.hrow[data-row="Les plus aimés"]', e => { e.closest('.hsec').
 await click(anon, `.hrow[data-row="Les plus aimés"] .hcard[data-id="${IDS[0]}"]`);
 await anon.waitForSelector('#sheet:not([hidden])');
 ok(await anon.evaluate(id => sheetState && sheetState.id === id, IDS[0]), 'une carte ouvre la fiche de la recette');
-await anon.evaluate(() => closeSheetRaw());
+// ---------- note moyenne sur la fiche ----------
+const avg = (p, id) => p.evaluate(i => { openDetail(i, true); const e = document.querySelector('.detail .avg'); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, id);
+ok(/^4,8 ★ .*60 notes$/.test(await avg(anon, IDS[0])), 'fiche : note moyenne et nombre de notes (' + await avg(anon, IDS[0]) + ')');
+ok(await anon.$eval('.detail .rate-l', e => e.textContent) === 'Ma note', 'étoiles du compte : « Ma note », distincte de la moyenne');
+await anon.evaluate(id => commitRate(id, 3.5), IDS[0]);
+ok(await anon.$eval('.detail .rate-l', e => e.textContent.replace(/\s/g, ' ')) === 'Ma note : 3,5/5' && /^4,8/.test(await avg(anon, IDS[0])), 'noter ne change pas la moyenne affichée');
+await anon.evaluate(id => { const e = document.querySelector('.detail .avg'); document.querySelector('#sheet').scrollTop = 0; e.scrollIntoView({ block: 'center' }); }, IDS[0]); await shot(anon, '3-fiche');
+ok(await avg(anon, IDS[11]) === '', 'pas assez de notes : rien ne s\'affiche');
+ok(await anon.evaluate(id => { const r = S.recipes.find(x => x.id === id); return avgHTML({ ...r, id: 'mv-' + id, ver: true, parent: id }) === '' && avgHTML({ ...r, host: 'Léa' }) === '' && /60 notes/.test(avgHTML({ ...r, id: 'r-perso', pubId: id })); }, IDS[0]), '« ma version » et recette d\'un hôte : sans moyenne ; création publiée : celle de sa copie publique');
+await anon.evaluate(id => { delete S.ratings[id]; save(); closeSheetRaw(); }, IDS[0]);
 
 // ---------- sans changement : seule l'empreinte est lue ----------
 reads.length = 0;
@@ -111,7 +120,7 @@ await anon.unroute(SBURL + '/rest/v1/trends**');
 await anon.evaluate(() => navView('privacy'));
 const priv = await anon.$eval('#tendances', e => e.textContent.replace(/\s+/g, ' ')).catch(() => '');
 ok(/5 comptes/.test(priv) && /Données › Compte/.test(priv) && /jamais les créations perso/.test(priv), 'Confidentialité : section Tendances (seuil, opposition)');
-ok(/Tendances de l'accueil.*intérêt légitime/.test(await anon.$eval('#view', e => e.textContent.replace(/\s+/g, ' '))), 'Confidentialité : base légale');
+ok(/Notes moyennes et tendances de l'accueil.*intérêt légitime/.test(await anon.$eval('#view', e => e.textContent.replace(/\s+/g, ' '))), 'Confidentialité : base légale');
 
 // ---------- compte : s'opposer, puis revenir ----------
 const zoe = await page('Zoé');
@@ -127,7 +136,7 @@ await zoe.click('#tr-on');
 await zoe.waitForFunction(() => CM.trends === false, null, { timeout: 8000 });
 ok(psql(`select trends from public.profiles where id = '${ZOE}'`) === 'f', 'décochée : profil enregistré (trends = false)');
 ok(await zoe.$eval('#tr-on', i => !i.checked && !i.disabled), 'case décochée, de nouveau utilisable');
-ok(/Plus compté dans les tendances/.test(await zoe.$eval('#toast', e => e.textContent)), 'message : plus compté');
+ok(/Plus compté dans les notes moyennes ni les tendances/.test(await zoe.$eval('#toast', e => e.textContent)), 'message : plus compté');
 await boot(zoe); await zoe.waitForFunction(() => CM.checkedAt > 0, null, { timeout: 8000 });
 await zoe.evaluate(() => navView('data')); await zoe.waitForSelector('#tr-on');
 ok(await zoe.$eval('#tr-on', i => !i.checked), 'après redémarrage : toujours décochée');

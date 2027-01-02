@@ -1,7 +1,7 @@
 /* Zeste : logique de l'application. Les données de départ sont dans data.js. */
 'use strict';
 
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.2.0';
 const KEY = 'zeste-v1';
 const UNITS = [['ml', 'mL'], ['cl', 'cL'], ['oz', 'oz (→ mL)'], ['cup', 'cup (→ mL)'], 'g', ['', 'sans unité'], 'trait', 'goutte', 'c. de bar', 'c. à café', 'c. à soupe', 'pièce', 'feuille', 'brin', 'quartier', 'tranche', ['zeste', 'Zeste'], 'pincée', 'à compléter'];
 const UNIT_LBL = { ml: 'mL', cl: 'cL', oz: 'oz', zeste: 'Zeste' }; // unités affichées (SI : litre en L majuscule ; Zeste avec la majuscule de l'appli)
@@ -1646,8 +1646,8 @@ function renderPrivacy(m) {
   ${sec('publications', 'Publications pour tous', `<p>Une création proposée à tous est signée du nom affiché choisi dans le compte (jamais de l'adresse e-mail) ; une fois validée par la modération, la recette, sa photo et ce nom sont visibles par tous les utilisateurs de Zeste, même sans compte, et sur une page du site que les moteurs de recherche peuvent montrer. Retirée ou signée d'un autre nom, la recette change tout de suite dans l'appli et sur sa page, refaite chaque nuit ; un moteur de recherche peut garder l'ancienne version quelques jours. La modération voit les demandes (avec la date de la certification et le motif d'un retrait) et les signalements, sans connaître l'adresse e-mail de personne. L'auteur d'une recette ne sait pas qui l'a signalée.</p>
     <p>L'accord facultatif pour que des bars servent une recette (oui ou non, et sa date) est enregistré avec elle. Seuls la recette et le nom affiché sont proposés aux bars. Il se retire à tout moment depuis la fiche, et tombe avec le compte.</p>
     <p>À la suppression du compte, les recettes publiées restent dans le catalogue, sans le nom : « Création d'un ancien membre ». Les demandes en attente partent avec le compte. Détails dans les <button class="linkish" data-act="view" data-v="terms">Conditions d'utilisation</button>.</p>`)}
-  ${sec('tendances', 'Tendances', `<p>Les rangées « Les plus aimés » et « Préparés en ce moment » de l'accueil sont calculées une fois par nuit, dans la base, à partir des étoiles et du carnet des comptes : seules les recettes du catalogue comptent (jamais les créations perso), et une recette n'apparaît qu'à partir de 5 comptes. Seuls des totaux sont publiés (nombre de comptes, moyenne des étoiles) : personne ne voit qui a noté ou préparé quoi. Sans compte, rien n'est compté.</p>
-    <p>Chaque compte peut s'y opposer à tout moment, dans Données › Compte : la case « Compter les étoiles et le carnet de ce compte dans les tendances » se décoche, et le calcul de la nuit suivante ne le compte plus.</p>`)}
+  ${sec('tendances', 'Notes moyennes et tendances', `<p>La note moyenne affichée sur une recette, dans l'appli et sur sa page du site, et les rangées « Les plus aimés » et « Préparés en ce moment » de l'accueil sont calculées une fois par nuit, dans la base, à partir des étoiles et du carnet des comptes : seules les recettes du catalogue comptent (jamais les créations perso), et une recette n'apparaît qu'à partir de 5 comptes. L'auteur d'une recette publiée ne compte pas dans sa note. Seuls des totaux sont publiés (nombre de comptes, moyenne des étoiles) : personne ne voit qui a noté ou préparé quoi. Sans compte, rien n'est compté.</p>
+    <p>Chaque compte peut s'y opposer à tout moment, dans Données › Compte : la case « Compter les étoiles et le carnet de ce compte dans les notes moyennes et les tendances » se décoche, et le calcul de la nuit suivante ne le compte plus.</p>`)}
   ${sec('audience', "Mesure d'audience", `<p>Pour savoir combien de personnes utilisent Zeste, combien de temps, quels écrans servent et si l'on y revient, chaque écran ou fenêtre ouvert est compté par Umami, avec des données stockées dans l'Union européenne. Partent seulement : le nom de l'écran (« bar », « recette »… jamais quelle recette, ni le contenu de l'appli, ni un lien de party), la langue, la taille de l'écran, le navigateur, le système, le type d'appareil, le pays (déduit de l'adresse IP), le site d'où vient la visite et si l'appli est installée.</p>
     <p>Aucun cookie n'est déposé et rien n'est lié au compte. L'adresse IP n'est pas conservée : Umami s'en sert, avec le navigateur, pour calculer un identifiant de visiteur haché qui change chaque mois et ne permet pas de retrouver qui que ce soit. Seuls des totaux sont consultés. Le réglage « Ne pas me pister » (Do Not Track) du navigateur est respecté.</p>
     <p>Les pages de recettes du site (celles que proposent les moteurs de recherche) sont comptées de la même façon, sans dire quelle recette est lue.</p>
@@ -1656,7 +1656,7 @@ function renderPrivacy(m) {
   ${sec('', 'Pourquoi, et sur quelle base', `<ul class="plain">
     <li><b>Compte, synchronisation, party, e-mails de sécurité, publications</b> : pour fournir le service demandé (exécution du contrat).</li>
     <li><b>Modération et signalements</b> : pour garder un catalogue sûr et répondre aux obligations d'un hébergeur de contenus (intérêt légitime, obligation légale).</li>
-    <li><b>Tendances de l'accueil</b> : pour faire découvrir les recettes appréciées, à partir de totaux anonymes, avec opposition possible à tout moment (intérêt légitime).</li>
+    <li><b>Notes moyennes et tendances de l'accueil</b> : pour faire découvrir les recettes appréciées, à partir de totaux anonymes, avec opposition possible à tout moment (intérêt légitime).</li>
     <li><b>Effacement des comptes inutilisés depuis 2 ans</b> : pour ne pas garder de données sans raison (obligation légale de limiter la durée de conservation).</li>
     <li><b>Mesure d'audience</b> : pour savoir comment Zeste est utilisé et l'améliorer, à partir de statistiques anonymes, avec opposition à tout moment (intérêt légitime).</li>
     <li><b>Limite des essais de code, journaux techniques</b> : pour protéger le service contre les abus (intérêt légitime).</li></ul>`)}
@@ -1670,7 +1670,7 @@ function renderPrivacy(m) {
   ${sec('', 'Durées', `<ul class="plain">
     <li>Données du compte : jusqu'à la suppression du compte, ou après 2 ans sans utilisation. Dans ce cas, un e-mail prévient un mois avant l'effacement, et il suffit d'ouvrir Zeste avec le compte pour le garder. Compte jamais confirmé : 30 jours.</li>
     <li>Journal d'une party : 48 h après la fin. Code de party erroné : 1 h.</li>
-    <li>Tendances : remplacées chaque nuit ; seules les préparations du carnet des 30 derniers jours comptent pour « Préparés en ce moment ».</li>
+    <li>Notes moyennes et tendances : remplacées chaque nuit ; seules les préparations du carnet des 30 derniers jours comptent pour « Préparés en ce moment ».</li>
     <li>Recette publiée : tant qu'elle n'est pas retirée (le nom part avec le compte). Demandes traitées et signalements : 1 an.</li>
     <li>Mesure d'audience : l'identifiant de visiteur change chaque mois ; les totaux, anonymes, restent consultables selon l'offre d'Umami.</li>
     <li>E-mails reçus à ${ZESTE_CONTACT} : le temps de traiter la demande.</li></ul>`)}
@@ -1773,10 +1773,12 @@ function restoreAfterReload(st) {
   return true;
 }
 
+/* « Ma note » : pour ne pas la confondre avec la note moyenne, affichée juste au-dessus (avgHTML, tendances.js). */
+const rateTxt = v => v ? `Ma note : ${fmtRating(v)}/5` : 'Ma note';
 function rateHTML(id, rt) {
   rt = +rt || 0;
   const st = '<span>★</span>'.repeat(5);
-  return `<div class="rate"><div class="rate-stars" role="slider" tabindex="0" aria-label="Note" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${rt}" aria-valuetext="${rt ? fmtRating(rt) + ' sur 5' : 'Pas de note'}" data-id="${esc(id)}" data-v="${rt}"><span class="r-bg">${st}</span><span class="r-fg" style="width:${rt / 5 * 100}%">${st}</span></div><span class="rate-l">${rt ? fmtRating(rt) + '/5' : 'Pas encore noté'}</span>${rt ? `<button class="btn link small" data-act="rate-clear" data-id="${esc(id)}">Effacer</button>` : ''}</div>`;
+  return `<div class="rate"><div class="rate-stars" role="slider" tabindex="0" aria-label="Ma note" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${rt}" aria-valuetext="${rt ? fmtRating(rt) + ' sur 5' : 'Pas de note'}" data-id="${esc(id)}" data-v="${rt}"><span class="r-bg">${st}</span><span class="r-fg" style="width:${rt / 5 * 100}%">${st}</span></div><span class="rate-l">${rateTxt(rt)}</span>${rt ? `<button class="btn link small" data-act="rate-clear" data-id="${esc(id)}">Effacer</button>` : ''}</div>`;
 }
 /* Source de la recette : le texte (source ou auteur) est dans le bandeau au-dessus du titre ; s'il y a un lien (http ou https),
    c'est ce texte qui devient cliquable. */
@@ -2144,7 +2146,7 @@ function openDetail(id, keep, back) {
     </div>
     <div class="d-right cols dz">
       <div class="d-head dz">
-      <header class="dhead o2"><p class="eyebrow"><span class="orig">${sourceURL(r) ? `<a href="${esc(sourceURL(r))}" target="_blank" rel="noopener noreferrer" title="Voir la source">${esc(origLabel(r))}</a>` : esc(origLabel(r))}</span></p><h1>${esc(r.name)}</h1>${r.subtitle ? `<p class="subtitle">${esc(r.subtitle)}</p>` : ''}${par ? `<p class="variant-of">${r.ver ? 'Ma version de' : 'Variante de'} <button type="button" class="variant-link" data-act="open" data-id="${esc(par.id)}">${esc(par.name)}</button>${r.ver ? ' (voir l\'original)' : ''}</p>` : ''}${myv ? `<p class="variant-of">Ma version : <button type="button" class="variant-link" data-act="open" data-id="${esc(myv.id)}">${esc(myv.name)}</button></p>` : ''}${ro ? '' : rateHTML(r.id, rt)}${top && !ro ? avis('') : ''}</header>
+      <header class="dhead o2"><p class="eyebrow"><span class="orig">${sourceURL(r) ? `<a href="${esc(sourceURL(r))}" target="_blank" rel="noopener noreferrer" title="Voir la source">${esc(origLabel(r))}</a>` : esc(origLabel(r))}</span></p><h1>${esc(r.name)}</h1>${r.subtitle ? `<p class="subtitle">${esc(r.subtitle)}</p>` : ''}${par ? `<p class="variant-of">${r.ver ? 'Ma version de' : 'Variante de'} <button type="button" class="variant-link" data-act="open" data-id="${esc(par.id)}">${esc(par.name)}</button>${r.ver ? ' (voir l\'original)' : ''}</p>` : ''}${myv ? `<p class="variant-of">Ma version : <button type="button" class="variant-link" data-act="open" data-id="${esc(myv.id)}">${esc(myv.name)}</button></p>` : ''}${ro ? '' : avgHTML(r) + rateHTML(r.id, rt)}${top && !ro ? avis('') : ''}</header>
       <dl class="facts o3"><div><dt>Méthode</dt><dd>${esc(r.method)}${isEasy(r) ? ' · Facile' : ''}</dd></div><div><dt>Verre</dt><dd>${esc(r.glass)}</dd></div><div class="wide"><dt>Garniture</dt><dd>${esc(gl || 'Aucune')}</dd></div>${r.rim ? `<div><dt>Bord du verre</dt><dd>${esc(rimLabel(r.rim))}</dd></div>` : ''}<div title="Estimation après dilution par la glace"${r.rim ? '' : ' class="wide"'}><dt>Degré estimé</dt><dd class="mono">${isNA(r) ? 'Sans alcool' : abv == null ? '—' : `≈ ${abv} % vol.`}</dd></div></dl>
       ${partyDetailBlock(r)}
       ${ro ? '' : `<div class="o4 lists-pick"><div class="chips" aria-label="Listes">${S.lists.map(l => { const on = l.items.includes(r.id); return `<button class="chip ${on ? 'on' : ''}" data-act="tog-list" data-list="${esc(l.id)}" data-id="${esc(r.id)}" aria-pressed="${on}">${on ? '✓ ' : '+ '}${esc(l.name)}</button>`; }).join('')}<button class="chip chip-new" data-act="new-list-open" data-id="${esc(r.id)}" aria-expanded="${UI.newList === r.id}">+ Nouvelle liste</button></div>
@@ -2779,7 +2781,7 @@ const RATE = { el: null, hover: null };
 function rateVal(el, x) { const r = el.getBoundingClientRect(); const p = Math.min(Math.max(x - r.left, 0), r.width) / r.width; return Math.max(.5, Math.ceil(p * 10) / 2); }
 function paintRate(el, v) {
   el.querySelector('.r-fg').style.width = (v / 5 * 100) + '%';
-  const l = el.parentElement.querySelector('.rate-l'); if (l) l.textContent = v ? fmtRating(v) + '/5' : 'Pas encore noté';
+  const l = el.parentElement.querySelector('.rate-l'); if (l) l.textContent = rateTxt(v);
 }
 function commitRate(id, v) {
   if (v) S.ratings[id] = v; else delete S.ratings[id];
