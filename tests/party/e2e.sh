@@ -1,6 +1,7 @@
 #!/bin/sh
 # Zeste en situation (navigateurs) : même base que run.sh, puis tests/party/e2e.mjs (Zeste party), compte.e2e.mjs (suppression du compte),
-# communaute.e2e.mjs (publications pour tous et modération) et tendances.e2e.mjs (tendances de l'accueil).
+# communaute.e2e.mjs (publications pour tous et modération), tendances.e2e.mjs (tendances de l'accueil) et avis.e2e.mjs (avis publics,
+# suppression d'un compte par un admin).
 # Variables en plus de run.sh : PLAYWRIGHT (module playwright), CHROME (navigateur), OUT (captures), WEB_PORT.
 set -e
 cd "$(dirname "$0")/../.."
@@ -18,6 +19,8 @@ $P -d zt -f supabase/securite.sql >/dev/null 2>&1
 $P -d zt -f supabase/photos-revue.sql >/dev/null 2>&1
 $P -d zt -f supabase/communaute.sql >/dev/null 2>&1
 $P -d zt -f supabase/tendances.sql >/dev/null 2>&1
+$P -d zt -f supabase/avis.sql >/dev/null 2>&1
+$P -d zt -f tests/party/net-vault-mini.sql >/dev/null 2>&1
 CONF=$(mktemp)
 cat > "$CONF" <<CONFEOF
 db-uri = "postgres://authenticator@localhost:$PGPORT/zt"
@@ -34,3 +37,4 @@ API="http://localhost:$API_PORT" PSQL="psql -h $PGHOST -p $PGPORT -U postgres -d
 API="http://localhost:$API_PORT" PSQL="psql -h $PGHOST -p $PGPORT -U postgres -d zt" node tests/party/compte.e2e.mjs
 API="http://localhost:$API_PORT" PSQL="psql -h $PGHOST -p $PGPORT -U postgres -d zt" node tests/party/communaute.e2e.mjs
 API="http://localhost:$API_PORT" PSQL="psql -h $PGHOST -p $PGPORT -U postgres -d zt" node tests/party/tendances.e2e.mjs
+API="http://localhost:$API_PORT" PSQL="psql -h $PGHOST -p $PGPORT -U postgres -d zt" node tests/party/avis.e2e.mjs
